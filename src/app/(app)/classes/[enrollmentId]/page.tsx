@@ -109,12 +109,16 @@ export default async function CurriculumPage({
         </p>
       </div>
 
-      <CurriculumTree modules={modules} lockStatuses={lockStatuses} />
+      <CurriculumTree
+        modules={modules}
+        lockStatuses={lockStatuses}
+        enrollmentId={enrollmentId}
+      />
 
       <p className="text-xs text-slate-500">
         Gembok di sini mengikuti <code>lock_status</code> dari backend dan bersifat penanda.
-        Penolakan sesungguhnya terjadi saat konten dijalankan — halaman pengerjaan kuis
-        dibangun pada F-03, sehingga konten yang terbuka pun belum dapat dibuka dari sini.
+        Penolakan sesungguhnya terjadi saat konten dijalankan: memulai kuis yang terkunci
+        tetap ditolak backend meski tautannya dibuka langsung.
       </p>
     </div>
   );

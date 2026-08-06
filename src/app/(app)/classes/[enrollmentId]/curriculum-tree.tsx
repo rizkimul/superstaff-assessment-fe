@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import type { ContentKind, CurriculumModule, LockStatus } from "@/lib/api/types";
+import { ROUTES } from "@/lib/routes";
 
 /**
  * Server Component — tidak ada `"use client"`. Pohon kurikulum tidak punya
@@ -32,9 +35,11 @@ export type LockStatusMap = ReadonlyMap<number, LockStatus | null>;
 export function CurriculumTree({
   modules,
   lockStatuses,
+  enrollmentId,
 }: {
   modules: CurriculumModule[];
   lockStatuses: LockStatusMap;
+  enrollmentId: number;
 }) {
   if (modules.length === 0) {
     return (
@@ -64,6 +69,7 @@ export function CurriculumTree({
                   content={content}
                   status={lockStatuses.get(content.content_item_id) ?? null}
                   known={lockStatuses.has(content.content_item_id)}
+                  enrollmentId={enrollmentId}
                 />
               ))}
             </ul>
@@ -78,10 +84,12 @@ function ContentRow({
   content,
   status,
   known,
+  enrollmentId,
 }: {
   content: CurriculumModule["contents"][number];
   status: LockStatus | null;
   known: boolean;
+  enrollmentId: number;
 }) {
   const unknown = known && status === null;
   // Status tidak diketahui diperlakukan sebagai terkunci. Bila ragu, pilih yang
@@ -90,13 +98,27 @@ function ContentRow({
   const locked = status?.locked ?? true;
   const prerequisites = status?.missing_prerequisites ?? [];
 
+  // Hanya kuis yang punya halaman pengerjaan (F-03), dan hanya bila terbuka.
+  // Konten terkunci dirender sebagai teks mati, bukan tautan yang dinonaktifkan
+  // lewat CSS — tidak ada `href` yang bisa disalin atau dibuka di tab baru.
+  const quizHref =
+    content.kind === "quiz" && !locked
+      ? ROUTES.quiz(enrollmentId, content.content_item_id)
+      : null;
+
   return (
     <li className="px-4 py-3">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className={locked ? "text-slate-500" : "text-slate-900"}>
             <span aria-hidden="true">{locked ? "🔒 " : ""}</span>
-            {content.title}
+            {quizHref ? (
+              <Link href={quizHref} className="underline">
+                {content.title}
+              </Link>
+            ) : (
+              content.title
+            )}
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>{kindLabel(content.kind)}</span>

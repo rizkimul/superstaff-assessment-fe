@@ -5,7 +5,7 @@ berikutnya, sehingga sesi baru dapat melanjutkan tanpa konteks percakapan lama.
 
 ## Task berikutnya
 
-F-03 — Halaman pengerjaan kuis
+F-04 — Halaman nilai akhir & klaim sertifikat
 
 ## Selesai
 
@@ -13,6 +13,7 @@ F-03 — Halaman pengerjaan kuis
 |---|---|---|---|
 | F-01 | 2026-08-06 | 4/4 terpenuhi | Diverifikasi terhadap backend tiruan, belum terhadap backend sungguhan. Konvensi `middleware.ts` menjadi `proxy.ts` di Next 16. Lihat `impl/F-01.md`. |
 | F-02 | 2026-08-06 | 3/3 terpenuhi | Sama: backend tiruan, belum backend sungguhan. Kriteria "konten terkunci tidak dapat dibuka" baru terpenuhi secara pasif — belum ada konten yang dapat diklik sampai F-03. Lihat `impl/F-02.md`. |
+| F-03 | 2026-08-06 | 3/3 terpenuhi | Diuji dengan `TZ=Asia/Jakarta` untuk membuktikan penanganan zona waktu. Catatan pasif F-02 kini tertutup: kuis terkunci dirender tanpa `href`, dan `start` langsung pun ditolak backend. Bentuk jawaban `multi_choice` **belum diverifikasi**. Lihat `impl/F-03.md`. |
 
 ## Butuh keputusan
 
@@ -52,3 +53,6 @@ task backend.
 | `POST /auth/refresh_token` | Respons `{access_token, expired_at}` — apakah memuat `refresh_token` baru belum dipastikan | Belum diuji ke backend sungguhan | Ditangani dua-duanya: yang baru dipakai bila ada, yang lama dipertahankan bila tidak. Perlu dicek saat F-03 |
 | `GET /enrollment/{id}/curriculum` | Respons hanya modul dan konten | Sesuai kontrak — tetapi tidak memuat judul program/cohort | Halaman kurikulum terpaksa menampilkan `enrollment #12` alih-alih nama kelas. Tidak diakali di klien: mencarinya lewat `/enrollment/mine` tidak andal karena berpaginasi. Saran perbaikan backend, bukan blokir |
 | `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |
+| `POST /quiz_attempt/start` | `expires_at: "2026-08-06T10:15:00"` — tanpa `Z`, tanpa offset | Belum diuji ke backend sungguhan | **Diasumsikan UTC.** Bila backend memaksudkan waktu lokal, hitung mundur meleset 7 jam. Koreksinya satu baris di `src/lib/datetime.ts`. Saran: cantumkan zona waktu di responsnya |
+| `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | Belum diuji ke backend sungguhan | Tidak ada bentuk untuk `multi_choice`. Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban akan salah dihitung **tanpa galat yang terlihat** — wajib dicek pertama saat integrasi |
+| `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak | Layar tidak dapat menampilkan sisa jatah percobaan. Saran perbaikan backend |

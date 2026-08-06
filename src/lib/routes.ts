@@ -3,6 +3,8 @@ export const ROUTES = {
   login: "/login",
   classes: "/classes",
   classDetail: (enrollmentId: number | string) => `/classes/${enrollmentId}`,
+  quiz: (enrollmentId: number | string, contentItemId: number | string) =>
+    `/classes/${enrollmentId}/quiz/${contentItemId}`,
   /** Halaman verifikasi sertifikat publik — dibangun di F-05. */
   verify: "/verify",
 } as const;

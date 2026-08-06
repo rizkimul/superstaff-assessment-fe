@@ -85,3 +85,46 @@ export type LockStatus = {
   locked: boolean;
   missing_prerequisites?: string[];
 };
+
+// --- Pengerjaan kuis (F-03) ---
+
+export type QuestionKind = "single_choice" | "multi_choice" | "essay";
+
+export type QuizOption = {
+  id: number;
+  body: string;
+};
+
+/**
+ * Perhatikan yang **tidak** ada di sini: `is_correct`, kunci jawaban, atau
+ * penanda benar/salah dalam bentuk apa pun. Backend memang tidak pernah
+ * mengirimkannya (C3/T-03), dan menambahkannya ke tipe ini akan mengundang
+ * penilaian di sisi klien.
+ */
+export type QuizQuestion = {
+  question_version_id: number;
+  stem: string;
+  kind: QuestionKind;
+  options?: QuizOption[];
+};
+
+export type QuizAttemptStart = {
+  quiz_attempt_id: number;
+  attempt_no: number;
+  /** Timestamp naif dari server — lihat `src/lib/datetime.ts`. */
+  expires_at: string;
+  questions: QuizQuestion[];
+};
+
+export type QuizAnswer =
+  | { question_version_id: number; selected_option_id: number }
+  | { question_version_id: number; essay_text: string };
+
+export type QuizSubmitResult = {
+  quiz_attempt_id: number;
+  status: string;
+  score: number;
+  passed: boolean;
+  /** Bentuknya `{...}` di kontrak; ditampilkan pada F-04, bukan di sini. */
+  final_grade?: unknown;
+};
