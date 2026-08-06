@@ -17,17 +17,46 @@ export type ApiRequestOptions = {
   signal?: AbortSignal;
 };
 
+/**
+ * Baca dan validasi URL backend.
+ *
+ * Validasinya di sini, bukan dibiarkan `new URL()` gagal saat menyusun alamat,
+ * karena kegagalan di sana terbungkus sebagai galat jaringan dan berbunyi
+ * "gagal menghubungi backend" — padahal tidak ada yang pernah dihubungi. Pesan
+ * yang menunjuk ke tempat yang salah membuang waktu orang yang membacanya.
+ *
+ * Tidak satu pun pesan di bawah memuat nilai `API_BASE_URL`. Pesan galat
+ * berakhir di log dan layar, dan nilai konfigurasi tidak perlu ikut ke sana.
+ */
 function apiBaseUrl(): string {
-  const base = process.env.API_BASE_URL;
+  const raw = process.env.API_BASE_URL;
 
-  if (!base) {
+  if (!raw || raw.trim() === "") {
     throw new ApiTransportError(
       "API_BASE_URL belum diatur. Isi di .env.local — tanpa prefiks NEXT_PUBLIC_, " +
         "karena URL backend hanya dipakai di sisi server.",
     );
   }
 
-  return base.replace(/\/+$/, "");
+  const base = raw.trim().replace(/\/+$/, "");
+
+  let parsed: URL;
+  try {
+    parsed = new URL(base);
+  } catch {
+    throw new ApiTransportError(
+      "API_BASE_URL bukan URL yang sah — kemungkinan besar skemanya tidak ikut tersalin. " +
+        "Nilainya harus lengkap seperti https://backend.contoh.app, bukan sekadar nama host.",
+    );
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new ApiTransportError(
+      "API_BASE_URL memakai skema yang tidak didukung. Gunakan https:// (atau http:// untuk lokal).",
+    );
+  }
+
+  return base;
 }
 
 function buildUrl(spec: EndpointSpec, searchParams: ApiRequestOptions["searchParams"]): string {
@@ -76,9 +105,13 @@ async function performRequest(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
+  // Di luar blok `try` di bawah dengan sengaja: salah konfigurasi tidak boleh
+  // menyamar sebagai galat jaringan.
+  const url = buildUrl(spec, searchParams);
+
   let response: Response;
   try {
-    response = await fetch(buildUrl(spec, searchParams), {
+    response = await fetch(url, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

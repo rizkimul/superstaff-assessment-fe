@@ -11,7 +11,17 @@ Persiapan selesai: README, konfigurasi Railway, temuan CORS. Yang tersisa
 menunggu Rizki — deploy, pengisian kredensial demo, dan verifikasi tujuh asumsi
 kontrak terhadap backend sungguhan. Rinciannya di `impl/F-06.md`.
 
-**Diperbarui 2026-08-07 — F-07 dijalankan Rizki; F-08 dan F-11 selesai.**
+**Diperbarui 2026-08-07 — F-07 terverifikasi terhadap backend sungguhan.**
+Login akun demo learner → `uslo: 4`, satu kelas (*Belajar SQL Dasar*,
+enrollment 1), kuis dapat dimulai (attempt 5, 3 soal), `breakdown` tak kosong.
+Kelima kriteria F-07 terpenuhi. Kredensialnya tidak dicatat di repo.
+
+Tiga asumsi kontrak ikut tertutup: `expires_at` memang **UTC**, rotasi refresh
+token **berjalan**, dan **nol** `is_correct` di respons kuis. Satu asumsi
+meleset — bentuk `breakdown`; kontrak sudah dikoreksi. Satu asumsi **masih
+terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
+`single_choice`.
+
 Yang tersisa di F-06: deploy, pengisian kredensial demo, dan penelusuran alur di
 lingkungan ter-deploy. Dua task sisa keduanya **terhenti menunggu kontrak**:
 F-09 butuh bentuk `POST /auth/logout`, F-10 butuh bentuk `GET /content_sidecar`.
@@ -94,9 +104,10 @@ task backend.
 | `POST /auth/login` — `person`, `defpassword` | `person` nama; `defpassword` penanda | `person` = `first_name`+`last_name`, dapat **string kosong**; `defpassword` **selalu 0** | Terdokumentasi di tipe. Keduanya tidak dirender di mana pun saat ini |
 | `GET /enrollment/{id}/curriculum` | Respons hanya modul dan konten | Sesuai kontrak — tetapi tidak memuat judul program/cohort | Halaman kurikulum terpaksa menampilkan `enrollment #12` alih-alih nama kelas. Tidak diakali di klien: mencarinya lewat `/enrollment/mine` tidak andal karena berpaginasi. Saran perbaikan backend, bukan blokir |
 | `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |
-| `POST /quiz_attempt/start` | `expires_at: "2026-08-06T10:15:00"` — tanpa `Z`, tanpa offset | Belum diuji ke backend sungguhan | **Diasumsikan UTC.** Bila backend memaksudkan waktu lokal, hitung mundur meleset 7 jam. Koreksinya satu baris di `src/lib/datetime.ts`. Saran: cantumkan zona waktu di responsnya |
-| `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | Belum diuji ke backend sungguhan | Tidak ada bentuk untuk `multi_choice`. Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban akan salah dihitung **tanpa galat yang terlihat** — wajib dicek pertama saat integrasi |
+| ~~`POST /quiz_attempt/start` — zona waktu `expires_at`~~ | Tanpa `Z`, tanpa offset | **UTC — terkonfirmasi 2026-08-07.** `"2026-08-06T21:37:30"` menghasilkan sisa tepat 30 menit; waktu lokal akan meleset 7 jam | ✅ **Ditutup.** Asumsi di `src/lib/datetime.ts` benar. Saran tetap berlaku: cantumkan zona waktu agar tidak bergantung pada asumsi |
+| `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | **Masih belum terverifikasi** — kuis demo (`content_item 2`) hanya berisi tiga soal `single_choice`, jadi tidak ada yang bisa diuji | Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban salah dihitung **tanpa galat yang terlihat**. Butuh satu soal `multi_choice` di data seed untuk menutupnya |
 | `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak | Layar tidak dapat menampilkan sisa jatah percobaan. Saran perbaikan backend |
-| ~~`GET /final_grade` — bentuk `breakdown`~~ | Ditulis harfiah `{ ... }` | **Array komponen**: `label`, `source_kind`, `weight`, `content_item_ids`, `component_score`, `weighted_score` | ✅ **Ditutup F-08** — bentuknya dicatat di `api-contract.md`. Penampil generik sudah merendernya benar; tabel khususnya adalah F-11 |
+| `GET /final_grade` — bentuk `breakdown` | F-08 mencatat `component_score`, `weight` pecahan, tanpa `computed` — dari deskripsi `grading_engine.py` | **Respons hidup 2026-08-07:** medan skor bernama **`score`** dan dapat `null`; `weight` berupa **70/30**; ada medan **`computed`** | ✅ Kontrak dikoreksi ke bentuk teramati. Klien menerima kedua nama medan skor. **Perbedaan ini perlu dipastikan di sisi backend** — apakah `grading_engine.py` memang memakai nama lain saat serialisasi |
+| `GET /final_grade` — arti `computed` | Tidak disebut | Boolean, muncul di tiap komponen | Ditampilkan mentah tanpa tafsir. Perlu didokumentasikan backend |
 | `GET /final_grade` | Tidak ada penanda kelayakan klaim | Sesuai kontrak | Frontend tidak dapat memberi tahu learner sebelum ia mencoba klaim, karena izin `CERTIFICATE_SELF_SERVICE` tidak terlihat. Saran: tambahkan `can_claim_certificate` |
 | `POST /certificate/claim` | Kode galat klaim ganda tidak disebut | Belum diuji ke backend sungguhan | Pesan apa pun ditampilkan apa adanya; tidak ada pencocokan kode galat di klien |

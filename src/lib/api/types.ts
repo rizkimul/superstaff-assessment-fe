@@ -175,11 +175,34 @@ export type GradeBreakdownComponent = {
   label: string;
   /** `null` bila komponen menunjuk konten yang tidak dapat dinilai. */
   source_kind?: string | null;
+  /**
+   * Satuannya tidak dinyatakan kontrak. Respons hidup 2026-08-07 memuat 70 dan
+   * 30, yang mengesankan persen — tetapi itu satu sampel, jadi nilainya
+   * ditampilkan mentah tanpa label satuan.
+   */
   weight: number;
   /** Praktis selalu satu elemen sejak migrasi 0015 — tetapi tidak dijamin. */
   content_item_ids?: number[];
-  component_score: number;
+  /**
+   * Skor komponen, dan di sinilah dua sumber saling bertentangan.
+   *
+   * Deskripsi `grading_engine.py` di backlog menyebut `component_score`,
+   * sementara respons hidup 2026-08-07 mengirim `score`. Keduanya diterima
+   * karena masing-masing punya bukti dan biayanya hanya satu cabang; mana yang
+   * keliru belum dapat dipastikan dari repo ini.
+   *
+   * Keduanya **nullable**: pada respons hidup nilainya `null` untuk komponen
+   * yang belum punya nilai.
+   */
+  score?: number | null;
+  component_score?: number | null;
   weighted_score: number;
+  /**
+   * Ada di respons hidup, tidak ada di kontrak, dan artinya belum diketahui.
+   * Ditampilkan dengan nama medannya sendiri — memberi label karangan pada
+   * sesuatu yang tidak dipahami lebih buruk daripada menampilkannya mentah.
+   */
+  computed?: boolean;
 };
 
 export type FinalGrade = {

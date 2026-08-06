@@ -222,23 +222,32 @@ adanya — jangan disembunyikan, karena justru itu buktinya aturan ditegakkan se
 membuat nilai dapat ditelusuri. `stale: true` berarti sumbernya berubah dan
 perhitungan ulang belum berjalan.
 
-**Bentuk `breakdown` — diketahui 2026-08-07 (F-08)**, dari
-`app/service/grading_engine.py`. Ia sebuah **array** objek komponen:
+**Bentuk `breakdown` — diamati dari respons hidup 2026-08-07.** Ia sebuah
+**array** objek komponen:
 
 ```jsonc
 "breakdown": [
-  { "label": "Kuis 1",
-    "source_kind": "quiz",        // dapat null bila komponen menunjuk
-                                  // konten yang tidak dapat dinilai
-    "weight": 0.4,
-    "content_item_ids": [9],      // praktis selalu satu elemen sejak migrasi 0015
-    "component_score": 80.0,
-    "weighted_score": 32.0 }
+  { "label": "Post Test",
+    "score": null,                // angka atau null; null = backend belum/tidak
+                                  // mengirim nilai, alasannya tidak disertakan
+    "weight": 70,                 // satuan TIDAK dinyatakan; nilai yang teramati
+                                  // (70 dan 30) mengesankan persen
+    "computed": true,             // ada di respons, artinya belum terdokumentasi
+    "source_kind": "quiz",        // dapat null bila komponen menunjuk konten
+                                  // yang tidak dapat dinilai
+    "weighted_score": 0,
+    "content_item_ids": [2] }     // praktis satu elemen sejak migrasi 0015
 ]
 ```
 
-Penampil tabelnya adalah pekerjaan F-11. Penampil generik yang ada sekarang
-sudah merender bentuk ini dengan benar, jadi tidak ada yang mendesak.
+> ⚠️ **Beda dari catatan F-08.** Entri sebelumnya di berkas ini ditulis dari
+> deskripsi `app/service/grading_engine.py` di backlog, dan meleset dalam tiga
+> hal: medan skornya bernama **`score`** (bukan `component_score`), `weight`
+> berupa **70/30** (bukan pecahan `0.4`), dan ada medan **`computed`** yang
+> tidak disebut sama sekali. Yang di atas berasal dari respons sungguhan.
+>
+> Klien menerima **kedua** nama medan skor, karena masing-masing punya bukti dan
+> mana yang keliru belum dapat dipastikan dari repo ini.
 
 ### 7. `POST /api/v1/certificate/claim`
 
