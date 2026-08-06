@@ -1,0 +1,92 @@
+/**
+ * Cerminan tabel di `docs/api-contract.md`. Berkas inilah satu-satunya tempat
+ * bentuk respons tiap endpoint dinyatakan.
+ *
+ * `envelope` ditulis eksplisit per endpoint dan tidak pernah disimpulkan dari
+ * bentuk isi respons. Menebak akan bekerja hari ini lalu gagal diam-diam saat
+ * sebuah endpoint kebetulan mengembalikan objek berproperti `data`.
+ */
+
+export type EndpointSpec = {
+  /** Path relatif terhadap `API_BASE_URL`, sudah termasuk prefiks versi. */
+  path: string;
+  /** true = respons dibungkus `{data, meta, success, code, message}`. */
+  envelope: boolean;
+  /** true = wajib mengirim header `Authorization: Bearer`. */
+  auth: boolean;
+};
+
+const V1 = "/api/v1";
+
+export const endpoints = {
+  // --- Autentikasi (skema lama, beramplop) ---
+  login: (): EndpointSpec => ({
+    path: `${V1}/auth/login`,
+    envelope: true,
+    auth: false,
+  }),
+
+  me: (): EndpointSpec => ({
+    path: `${V1}/auth/me`,
+    envelope: true,
+    auth: true,
+  }),
+
+  // Memakai refresh token di badan permintaan, bukan access token di header.
+  refreshToken: (): EndpointSpec => ({
+    path: `${V1}/auth/refresh_token`,
+    envelope: true,
+    auth: false,
+  }),
+
+  // --- Alur learner (skema baru) ---
+  // Satu-satunya endpoint skema baru yang tetap beramplop, dengan paginasi.
+  enrollmentMine: (): EndpointSpec => ({
+    path: `${V1}/enrollment/mine`,
+    envelope: true,
+    auth: true,
+  }),
+
+  curriculum: (enrollmentId: number): EndpointSpec => ({
+    path: `${V1}/enrollment/${enrollmentId}/curriculum`,
+    envelope: false,
+    auth: true,
+  }),
+
+  lockStatus: (contentItemId: number): EndpointSpec => ({
+    path: `${V1}/content_item/${contentItemId}/lock_status`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizAttemptStart: (): EndpointSpec => ({
+    path: `${V1}/quiz_attempt/start`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizAttemptSubmit: (): EndpointSpec => ({
+    path: `${V1}/quiz_attempt/submit`,
+    envelope: false,
+    auth: true,
+  }),
+
+  finalGrade: (): EndpointSpec => ({
+    path: `${V1}/final_grade`,
+    envelope: false,
+    auth: true,
+  }),
+
+  certificateClaim: (): EndpointSpec => ({
+    path: `${V1}/certificate/claim`,
+    envelope: false,
+    auth: true,
+  }),
+
+  // Sengaja tanpa autentikasi (F-05) — respons diminimalkan di backend (M11).
+  certificateVerify: (): EndpointSpec => ({
+    path: `${V1}/certificate/verify`,
+    envelope: false,
+    auth: false,
+  }),
+} as const;

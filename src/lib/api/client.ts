@@ -1,0 +1,100 @@
+import type { EndpointSpec } from "./endpoints";
+import { unwrapEnvelope } from "./envelope";
+import { ApiError, ApiTransportError, extractDetail } from "./errors";
+
+/**
+ * Klien HTTP ke backend. Berkas ini sengaja tidak menyentuh `next/headers`
+ * maupun cookie, sehingga aman dipakai dari proxy (Edge runtime) yang tidak
+ * punya akses ke API tersebut. Resolusi token dari sesi ada di `server.ts`.
+ */
+
+export type ApiRequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  searchParams?: Record<string, string | number | boolean | undefined>;
+  /** Wajib diisi bila `spec.auth` true. */
+  accessToken?: string;
+  signal?: AbortSignal;
+};
+
+function apiBaseUrl(): string {
+  const base = process.env.API_BASE_URL;
+
+  if (!base) {
+    throw new ApiTransportError(
+      "API_BASE_URL belum diatur. Isi di .env.local — tanpa prefiks NEXT_PUBLIC_, " +
+        "karena URL backend hanya dipakai di sisi server.",
+    );
+  }
+
+  return base.replace(/\/+$/, "");
+}
+
+function buildUrl(spec: EndpointSpec, searchParams: ApiRequestOptions["searchParams"]): string {
+  const url = new URL(`${apiBaseUrl()}${spec.path}`);
+
+  for (const [key, value] of Object.entries(searchParams ?? {})) {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  }
+
+  return url.toString();
+}
+
+/** Respons kosong (204) bukan galat, tapi juga bukan JSON. */
+async function readBody(response: Response): Promise<unknown> {
+  if (response.status === 204) return null;
+
+  const text = await response.text();
+  if (text.trim() === "") return null;
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Backend membalas non-JSON — biasanya halaman galat gateway. Potong agar
+    // HTML sepanjang satu halaman tidak ikut masuk ke pesan galat.
+    return text.slice(0, 300);
+  }
+}
+
+export async function apiRequest<T>(
+  spec: EndpointSpec,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const { method = "GET", body, searchParams, accessToken, signal } = options;
+
+  if (spec.auth && !accessToken) {
+    throw new ApiTransportError(`Endpoint ${spec.path} butuh autentikasi, tetapi token tidak ada.`);
+  }
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(spec, searchParams), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+      // Respons milik satu pengguna tidak boleh masuk cache bersama. Next
+      // dapat meng-cache fetch di server, dan itu berarti data seseorang
+      // bisa tersaji ke orang lain.
+      cache: "no-store",
+    });
+  } catch (cause) {
+    throw new ApiTransportError(`Gagal menghubungi backend pada ${spec.path}.`, { cause });
+  }
+
+  const payload = await readBody(response);
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      extractDetail(payload, `Permintaan gagal dengan status ${response.status}.`),
+    );
+  }
+
+  // Di sinilah penanda per endpoint dipakai — bukan pemeriksaan bentuk isi.
+  return spec.envelope ? unwrapEnvelope<T>(payload, spec.path) : (payload as T);
+}
