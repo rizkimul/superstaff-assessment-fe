@@ -128,3 +128,30 @@ export type QuizSubmitResult = {
   /** Bentuknya `{...}` di kontrak; ditampilkan pada F-04, bukan di sini. */
   final_grade?: unknown;
 };
+
+// --- Nilai akhir & sertifikat (F-04) ---
+
+export type FinalGrade = {
+  enrollment_id: number;
+  score: number;
+  passed: boolean;
+  /**
+   * Sengaja `unknown`, bukan bentuk karangan.
+   *
+   * Kontrak menuliskannya harfiah sebagai `{ ... }` dan menandainya belum
+   * terverifikasi. Tipe `unknown` memaksa penampilnya menangani apa pun yang
+   * datang, alih-alih memberi rasa aman palsu lewat bentuk yang ditebak.
+   */
+  breakdown: unknown;
+  /** Timestamp naif — lihat `src/lib/datetime.ts`. */
+  computed_at: string;
+  /** `true` berarti sumbernya berubah dan perhitungan ulang belum berjalan. */
+  stale: boolean;
+};
+
+export type CertificateClaimResult = {
+  certificate_id: number;
+  serial: string;
+  cert_type: string;
+  final_score: number;
+};

@@ -107,6 +107,11 @@ export default async function CurriculumPage({
         <p className="text-sm text-slate-600">
           enrollment #{enrollmentId} · {modules.length} modul · {contentItemIds.length} konten
         </p>
+        {/* Seluruh alur harus dapat ditelusuri dari daftar kelas tanpa satu pun
+            id diketik manual — itu alasan T-61/T-62 dibuat di backend. */}
+        <Link href={ROUTES.grade(enrollmentId)} className="inline-block text-sm underline">
+          Lihat nilai akhir & sertifikat →
+        </Link>
       </div>
 
       <CurriculumTree

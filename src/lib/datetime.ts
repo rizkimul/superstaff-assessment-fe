@@ -44,6 +44,21 @@ export function remainingMs(expiresAt: string, nowMs: number = Date.now()): numb
   return expiry - nowMs;
 }
 
+/**
+ * Timestamp untuk ditampilkan, selalu dengan label zona waktunya.
+ *
+ * Ditulis eksplisit sebagai UTC alih-alih dikonversi ke zona waktu pembaca.
+ * Nilai seperti `computed_at` dipakai untuk menelusuri dan menyengketakan nilai,
+ * jadi angka yang tampil harus dapat dicocokkan langsung dengan catatan
+ * backend — bukan digeser lebih dulu ke zona waktu yang kebetulan aktif.
+ */
+export function formatServerDateTime(raw: string | null | undefined): string | null {
+  const milliseconds = parseServerDateTime(raw);
+  if (milliseconds === null) return null;
+
+  return `${new Date(milliseconds).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+}
+
 /** `mm:ss`, tidak pernah negatif. */
 export function formatDuration(milliseconds: number): string {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
