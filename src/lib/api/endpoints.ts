@@ -49,6 +49,22 @@ export const endpoints = {
     auth: false,
   }),
 
+  /**
+   * Mencabut sesi di `user_sessions`, beserta jejak `revoked_at`.
+   *
+   * Bentuknya dibaca dari OpenAPI backend, bukan ditebak: badan permintaan
+   * `{ refresh_token }`, balasan **204 tanpa badan** — karena itu
+   * `envelope: false`. Tidak ada persyaratan keamanan pada spesifikasinya, jadi
+   * `auth: false`: refresh token di badan permintaan yang mengidentifikasi
+   * sesi, dan mengirim access token ke endpoint yang tidak membutuhkannya
+   * hanya menambah paparan tanpa alasan.
+   */
+  logout: (): EndpointSpec => ({
+    path: `${V1}/auth/logout`,
+    envelope: false,
+    auth: false,
+  }),
+
   // --- Alur learner (skema baru) ---
   // Satu-satunya endpoint skema baru yang tetap beramplop, dengan paginasi.
   enrollmentMine: (): EndpointSpec => ({

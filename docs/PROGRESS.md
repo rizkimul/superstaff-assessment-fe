@@ -23,8 +23,9 @@ terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 `single_choice`.
 
 Yang tersisa di F-06: deploy, pengisian kredensial demo, dan penelusuran alur di
-lingkungan ter-deploy. Dua task sisa keduanya **terhenti menunggu kontrak**:
-F-09 butuh bentuk `POST /auth/logout`, F-10 butuh bentuk `GET /content_sidecar`.
+lingkungan ter-deploy. **F-10** tinggal satu-satunya task fungsional yang belum
+dikerjakan, dan tidak lagi terhalang — bentuk `GET /content_sidecar` dapat
+diambil dari `/openapi.json` seperti yang dilakukan F-09.
 
 **Catatan asli 2026-08-07 — F-06 terblokir F-07.** Refaktor auth backend
 (`454ed1f`) memindahkan login ke tabel `users`/`user_roles`, sehingga akun demo
@@ -53,7 +54,8 @@ Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 | F-04 | 2026-08-06 | 3/3 terpenuhi | `breakdown` dirender penampil generik — diuji pada tiga bentuk berbeda (datar, bersarang, array) tanpa perubahan kode, karena bentuk sebenarnya belum diketahui. Tombol klaim sengaja selalu aktif. Lihat `impl/F-04.md`. |
 | F-05 | 2026-08-06 | 3/3 terpenuhi | Diuji tanpa cookie sama sekali; backend menerima permintaan dengan `auth-header=null`. Halaman berfungsi penuh tanpa JavaScript. Sekalian mengoreksi klaim "nol JavaScript" yang keliru di F-02 dan F-04. Lihat `impl/F-05.md`. |
 | F-08 | 2026-08-07 | 6/6 butir + `endpoints.me()` diputuskan | Kontrak, tipe, dan dokumen; tanpa perubahan halaman. Rotasi refresh diuji dua arah (tanpa token baru → yang lama dipertahankan; dengan token baru → dirotasi). Akun `uslo: 0` tetap boleh login. Lihat `impl/F-08.md`. |
-| F-11 | 2026-08-07 | 4/4 terpenuhi | Tabel komponen dengan penampil generik F-04 sebagai cadangan, diuji pada lima bentuk. `source_kind` dibedakan tiga keadaan — absen ≠ `null`, cacat yang ketahuan saat pengujian. Tetap nol aritmetika. Lihat `impl/F-11.md`. |
+| F-11 | 2026-08-07 | 4/4 terpenuhi | Tabel komponen dengan penampil generik F-04 sebagai cadangan, diuji pada lima bentuk. `source_kind` dibedakan tiga keadaan — absen ≠ `null`, cacat yang ketahuan saat pengujian. Tetap nol aritmetika. Diselaraskan ulang 2026-08-07 setelah bentuk sungguhan terlihat. Lihat `impl/F-11.md`. |
+| F-09 | 2026-08-07 | 3/3 terpenuhi | Kontrak dibaca dari `/openapi.json` backend, bukan ditebak. Diuji terhadap backend sungguhan: refresh token yang sudah dicabut ditolak saat dipakai ulang. Cookie tetap terhapus saat backend mati; token tidak bocor ke log. Lihat `impl/F-09.md`. |
 
 ## Butuh keputusan
 
@@ -62,15 +64,15 @@ Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 Sudah diisi Rizki di `.env.local` (2026-08-07). Untuk deploy, nilainya
 didaftarkan terpisah di dashboard Railway — berkas `.env*` tidak ikut ter-deploy.
 
-### F-08 — dua celah kontrak masih terbuka
+### F-08 — celah kontrak: **terjawab dari OpenAPI backend**
 
-Konteks: `POST /auth/logout` (dibutuhkan F-09) dan `GET /content_sidecar`
-(dibutuhkan F-10) belum terdokumentasi bentuknya. Tempatnya sudah disediakan di
-`api-contract.md` dengan penanda, tidak diisi tebakan.
-Opsi: (a) Rizki menempelkan model respons dari kode backend; (b) diturunkan dari
-Swagger `/docs` backend saat integrasi.
-Rekomendasi: (a) — `api-contract.md` berlabel acuan tunggal, jadi isinya
-sebaiknya dari sumber aslinya, bukan hasil pengamatan runtime.
+Kedua celah dapat diisi tanpa menyentuh repo backend: layanan menerbitkan
+spesifikasinya sendiri di `/openapi.json` (163 endpoint terdaftar). Itu kontrak
+tangan pertama, bukan pengamatan runtime maupun tebakan.
+
+`POST /auth/logout` sudah diisi saat F-09 — `{ refresh_token }` masuk, `204`
+tanpa badan keluar, tanpa persyaratan `security`.
+`GET /content_sidecar` diambil dari sumber yang sama saat F-10.
 
 ### F-06 — CORS: **terjawab, tidak diperlukan**
 

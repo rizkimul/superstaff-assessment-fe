@@ -39,7 +39,7 @@ Varian paginasi menambahkan `page`, `size`, `pageSize`, `totalRow`, `totalPage`.
 | `GET /api/v1/certificate/verify` | ❌ tidak |
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | ✅ ada |
 | `POST /api/v1/auth/refresh_token` | ✅ ada — **terverifikasi F-08** |
-| `POST /api/v1/auth/logout` | ❓ belum terdokumentasi — lihat F-09 |
+| `POST /api/v1/auth/logout` | ❌ tidak — `204` tanpa badan |
 | `GET /api/v1/content_sidecar` | ❓ belum terdokumentasi — lihat F-10 |
 
 Jangan menormalkan perbedaan ini dengan menebak. Buat klien API-nya menerima
@@ -126,12 +126,30 @@ berlaku setelah respons ini, jadi klien wajib menyimpan penggantinya.
 
 ### `POST /api/v1/auth/logout`
 
-**Belum terdokumentasi di sini.** Endpoint ini ada sejak `454ed1f` dan mencabut
-sesi di `user_sessions` beserta jejak `revoked_at`, tetapi bentuk permintaan dan
-responsnya belum dicatat. Dibutuhkan F-09; jangan menebaknya.
+Mencabut sesi di `user_sessions` beserta jejak `revoked_at`.
 
-Yang perlu dilengkapi: badan permintaan (dugaan `{ refresh_token }`), amplop atau
-tidak, dan kode galat bila token sudah tidak ada.
+```jsonc
+// request — wajib, skema LogoutData
+{ "refresh_token": "..." }
+
+// response
+204 No Content        // tanpa badan, tanpa amplop
+422                   // galat validasi
+```
+
+**Dibaca dari OpenAPI backend (`/openapi.json`) pada 2026-08-07**, bukan
+ditebak. Dua hal yang menentukan pemakaiannya di klien:
+
+- **Tidak ada persyaratan `security`** pada operasi ini. Header `Authorization`
+  tidak diperlukan; refresh token di badan permintaan yang mengidentifikasi
+  sesi — sama seperti `/auth/refresh_token`.
+- **`204` berarti tanpa badan**, jadi endpoint ini ditandai `envelope: false`.
+
+Kriteria terima F-09 menyebut `400 Refresh token not found` untuk token yang
+sudah dicabut. Kode itu **tidak dideklarasikan** di OpenAPI — wajar untuk
+FastAPI, karena `HTTPException` di dalam handler tidak otomatis masuk
+spesifikasi. Klien tidak mencocokkan kode galat; apa pun yang datang
+diperlakukan sebagai kegagalan pencabutan.
 
 ---
 
