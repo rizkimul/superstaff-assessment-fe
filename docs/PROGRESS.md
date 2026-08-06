@@ -5,7 +5,7 @@ berikutnya, sehingga sesi baru dapat melanjutkan tanpa konteks percakapan lama.
 
 ## Task berikutnya
 
-F-05 — Halaman verifikasi sertifikat publik
+F-06 — Deploy & akun demo
 
 ## Selesai
 
@@ -15,6 +15,7 @@ F-05 — Halaman verifikasi sertifikat publik
 | F-02 | 2026-08-06 | 3/3 terpenuhi | Sama: backend tiruan, belum backend sungguhan. Kriteria "konten terkunci tidak dapat dibuka" baru terpenuhi secara pasif — belum ada konten yang dapat diklik sampai F-03. Lihat `impl/F-02.md`. |
 | F-03 | 2026-08-06 | 3/3 terpenuhi | Diuji dengan `TZ=Asia/Jakarta` untuk membuktikan penanganan zona waktu. Catatan pasif F-02 kini tertutup: kuis terkunci dirender tanpa `href`, dan `start` langsung pun ditolak backend. Bentuk jawaban `multi_choice` **belum diverifikasi**. Lihat `impl/F-03.md`. |
 | F-04 | 2026-08-06 | 3/3 terpenuhi | `breakdown` dirender penampil generik — diuji pada tiga bentuk berbeda (datar, bersarang, array) tanpa perubahan kode, karena bentuk sebenarnya belum diketahui. Tombol klaim sengaja selalu aktif. Lihat `impl/F-04.md`. |
+| F-05 | 2026-08-06 | 3/3 terpenuhi | Diuji tanpa cookie sama sekali; backend menerima permintaan dengan `auth-header=null`. Halaman berfungsi penuh tanpa JavaScript. Sekalian mengoreksi klaim "nol JavaScript" yang keliru di F-02 dan F-04. Lihat `impl/F-05.md`. |
 
 ## Butuh keputusan
 

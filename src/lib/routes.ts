@@ -6,8 +6,11 @@ export const ROUTES = {
   quiz: (enrollmentId: number | string, contentItemId: number | string) =>
     `/classes/${enrollmentId}/quiz/${contentItemId}`,
   grade: (enrollmentId: number | string) => `/classes/${enrollmentId}/grade`,
-  /** Halaman verifikasi sertifikat publik — dibangun di F-05. */
+  /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */
   verify: "/verify",
+  // `encodeURIComponent` bukan formalitas: format serial tidak disebut kontrak,
+  // jadi ia bisa saja memuat karakter yang bermakna di URL.
+  verifyWithSerial: (serial: string) => `/verify?serial=${encodeURIComponent(serial)}`,
 } as const;
 
 /**

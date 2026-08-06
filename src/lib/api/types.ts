@@ -155,3 +155,25 @@ export type CertificateClaimResult = {
   cert_type: string;
   final_score: number;
 };
+
+// --- Verifikasi publik (F-05) ---
+
+/**
+ * Respons `GET /certificate/verify` — endpoint tanpa autentikasi.
+ *
+ * Daftar medan ini sengaja pendek (M11): tidak ada `enrollment_id`,
+ * `final_score`, `file_key`, maupun `revoke_reason`. Endpoint publik yang lama
+ * membuka data pribadi dan `cert_id`-nya mudah ditebak.
+ *
+ * Tipe ini juga berfungsi sebagai batas: halaman verifikasi tidak boleh
+ * menampilkan apa pun di luar medan-medan berikut.
+ */
+export type CertificateVerification = {
+  serial: string;
+  cert_type: string;
+  program_title: string;
+  learner_name: string;
+  /** Timestamp naif — lihat `src/lib/datetime.ts`. */
+  issued_at: string;
+  valid: boolean;
+};

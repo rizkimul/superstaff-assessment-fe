@@ -5,7 +5,9 @@ import { ROUTES } from "@/lib/routes";
 
 /**
  * Server Component — tidak ada `"use client"`. Pohon kurikulum tidak punya
- * interaksi apa pun, jadi tidak perlu satu byte JavaScript pun di browser.
+ * interaksi apa pun, jadi kode komponen ini tidak ikut ke bundel klien.
+ * (Runtime dasar Next tetap dikirim di setiap halaman App Router; yang
+ * dihindari di sini adalah menambah kode komponen di atasnya.)
  */
 
 const KIND_LABELS: Record<ContentKind, string> = {

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ROUTES } from "@/lib/routes";
 
 import { LoginForm } from "./login-form";
@@ -35,6 +37,13 @@ export default async function LoginPage({
       ) : null}
 
       <LoginForm next={safeNextPath(next)} />
+
+      <p className="mt-6 text-center text-sm text-slate-600">
+        <Link href={ROUTES.verify} className="underline">
+          Verifikasi sertifikat
+        </Link>{" "}
+        — tanpa perlu masuk
+      </p>
     </main>
   );
 }

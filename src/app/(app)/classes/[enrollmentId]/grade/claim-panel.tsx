@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import type { CertificateClaimResult } from "@/lib/api/types";
+import { ROUTES } from "@/lib/routes";
 
 import { claimCertificate } from "./actions";
 
@@ -75,8 +77,13 @@ export function ClaimPanel({
               </button>
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              Serial ini dipakai di halaman verifikasi publik, yang dapat dibuka tanpa login
-              (F-05).
+              <Link
+                href={ROUTES.verifyWithSerial(certificate.serial)}
+                className="underline"
+              >
+                Buka halaman verifikasi publik
+              </Link>{" "}
+              — halaman itu dapat dibuka tanpa login, termasuk di jendela penyamaran.
             </p>
           </div>
         </div>

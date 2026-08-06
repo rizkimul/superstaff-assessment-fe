@@ -11,7 +11,9 @@
  * dikirim backend. Perhitungan di klien akan menciptakan sumber kebenaran kedua
  * pada nilai yang justru harus dapat disengketakan.
  *
- * Server Component — tidak ada JavaScript yang dikirim untuk ini.
+ * Server Component: kode komponen ini tidak ikut ke bundel klien, sehingga
+ * struktur nilai orang lain tidak pernah singgah di berkas JavaScript yang
+ * di-cache peramban.
  */
 
 /** Pembatas kedalaman: struktur bersarang dalam dijatuhkan ke JSON mentah. */
