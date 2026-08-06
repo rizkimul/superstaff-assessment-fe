@@ -1,0 +1,63 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugin
+!.yarn/releases
+!.yarn/versions
+
+# Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+
+# Produksi & cache alat
+/dist
+.turbo/
+*.tsbuildinfo
+.eslintcache
+
+# Pengujian
+/coverage
+/.nyc_output
+/playwright-report/
+/test-results/
+
+# Rahasia — tidak boleh masuk repo maupun bundel klien (C0).
+# Nilai konfigurasi diisi lewat environment; hanya NEXT_PUBLIC_* yang
+# sampai ke browser, dan tak satu pun boleh berisi token atau kredensial.
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+credentials*
+secrets*
+# Berkas contoh tanpa nilai asli tetap boleh dilacak
+!.env.example
+
+# Log
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Berkas OS & editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Deploy
+.vercel
+
+# Klaim izin lokal Claude Code (khusus mesin ini)
+.claude/settings.local.json
+
+CLAUDE.md
