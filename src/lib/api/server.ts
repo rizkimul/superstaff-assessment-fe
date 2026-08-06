@@ -2,8 +2,9 @@ import "server-only";
 
 import { readAccessToken } from "@/lib/auth/session-store";
 
-import { apiRequest, type ApiRequestOptions } from "./client";
+import { apiRequest, apiRequestPaginated, type ApiRequestOptions } from "./client";
 import type { EndpointSpec } from "./endpoints";
+import type { Pagination } from "./envelope";
 
 /**
  * Pemanggilan API dari Server Component, Server Action, dan route handler,
@@ -19,6 +20,19 @@ export async function callApi<T>(
   const accessToken = spec.auth ? await readAccessToken() : null;
 
   return apiRequest<T>(spec, {
+    ...options,
+    accessToken: accessToken ?? undefined,
+  });
+}
+
+/** Sama seperti `callApi`, tetapi ikut mengembalikan metadata paginasi. */
+export async function callApiPaginated<T>(
+  spec: EndpointSpec,
+  options: Omit<ApiRequestOptions, "accessToken"> = {},
+): Promise<{ items: T; pagination: Pagination | null }> {
+  const accessToken = spec.auth ? await readAccessToken() : null;
+
+  return apiRequestPaginated<T>(spec, {
     ...options,
     accessToken: accessToken ?? undefined,
   });

@@ -5,13 +5,14 @@ berikutnya, sehingga sesi baru dapat melanjutkan tanpa konteks percakapan lama.
 
 ## Task berikutnya
 
-F-02 — Halaman kelas saya & kurikulum
+F-03 — Halaman pengerjaan kuis
 
 ## Selesai
 
 | Task | Tanggal | Kriteria terima | Catatan |
 |---|---|---|---|
 | F-01 | 2026-08-06 | 4/4 terpenuhi | Diverifikasi terhadap backend tiruan, belum terhadap backend sungguhan. Konvensi `middleware.ts` menjadi `proxy.ts` di Next 16. Lihat `impl/F-01.md`. |
+| F-02 | 2026-08-06 | 3/3 terpenuhi | Sama: backend tiruan, belum backend sungguhan. Kriteria "konten terkunci tidak dapat dibuka" baru terpenuhi secara pasif — belum ada konten yang dapat diklik sampai F-03. Lihat `impl/F-02.md`. |
 
 ## Butuh keputusan
 
@@ -48,4 +49,6 @@ task backend.
 | Endpoint | Yang tertulis | Yang sebenarnya | Dampak |
 |---|---|---|---|
 | `POST /auth/refresh_token` | Terdaftar di bagian Autentikasi dengan `response.data`, tetapi tidak ada di tabel amplop | Belum diuji ke backend sungguhan | Diperlakukan **beramplop**, konsisten dengan endpoint auth lain. Bila keliru, ubah `envelope` di `src/lib/api/endpoints.ts` |
-| `POST /auth/refresh_token` | Respons `{access_token, expired_at}` — apakah memuat `refresh_token` baru belum dipastikan | Belum diuji ke backend sungguhan | Ditangani dua-duanya: yang baru dipakai bila ada, yang lama dipertahankan bila tidak. Perlu dicek saat F-02 |
+| `POST /auth/refresh_token` | Respons `{access_token, expired_at}` — apakah memuat `refresh_token` baru belum dipastikan | Belum diuji ke backend sungguhan | Ditangani dua-duanya: yang baru dipakai bila ada, yang lama dipertahankan bila tidak. Perlu dicek saat F-03 |
+| `GET /enrollment/{id}/curriculum` | Respons hanya modul dan konten | Sesuai kontrak — tetapi tidak memuat judul program/cohort | Halaman kurikulum terpaksa menampilkan `enrollment #12` alih-alih nama kelas. Tidak diakali di klien: mencarinya lewat `/enrollment/mine` tidak andal karena berpaginasi. Saran perbaikan backend, bukan blokir |
+| `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |

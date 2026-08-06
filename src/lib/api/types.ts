@@ -41,3 +41,47 @@ export type RefreshData = {
   expired_at: number;
   refresh_token?: string;
 };
+
+// --- Alur learner (F-02) ---
+
+/**
+ * Satu baris dari `GET /enrollment/mine`.
+ *
+ * `program_id` di sini milik skema baru dan sengaja tidak dapat dipetakan ke
+ * `program_id` endpoint `/student/*` lama (ADR-006). Jangan dikorelasikan.
+ */
+export type EnrollmentSummary = {
+  enrollment_id: number;
+  cohort_id: number;
+  cohort_name: string;
+  program_id: number;
+  program_title: string;
+  status: string;
+};
+
+export type ContentKind = "lesson" | "quiz" | "assignment" | "live_session";
+
+export type CurriculumContent = {
+  content_item_id: number;
+  kind: ContentKind;
+  title: string;
+  position: number;
+  is_graded: boolean;
+};
+
+export type CurriculumModule = {
+  module_id: number;
+  title: string;
+  position: number;
+  contents: CurriculumContent[];
+};
+
+/**
+ * `missing_prerequisites` opsional: kontrak hanya mencontohkan kasus terkunci,
+ * dan belum memastikan apakah konten tanpa prasyarat mengirim array kosong
+ * atau menghilangkan fieldnya.
+ */
+export type LockStatus = {
+  locked: boolean;
+  missing_prerequisites?: string[];
+};

@@ -1,5 +1,5 @@
 import type { EndpointSpec } from "./endpoints";
-import { unwrapEnvelope } from "./envelope";
+import { readPagination, unwrapEnvelope, type Pagination } from "./envelope";
 import { ApiError, ApiTransportError, extractDetail } from "./errors";
 
 /**
@@ -56,10 +56,16 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-export async function apiRequest<T>(
+/**
+ * Inti pemanggilan HTTP: mengembalikan badan respons mentah, sebelum amplop
+ * diputuskan dibuka atau tidak. Dipisah karena `apiRequest` membuang amplop
+ * setelah mengambil `data`, sementara pemanggil yang butuh metadata paginasi
+ * harus melihat amplopnya utuh.
+ */
+async function performRequest(
   spec: EndpointSpec,
   options: ApiRequestOptions = {},
-): Promise<T> {
+): Promise<unknown> {
   const { method = "GET", body, searchParams, accessToken, signal } = options;
 
   if (spec.auth && !accessToken) {
@@ -95,6 +101,40 @@ export async function apiRequest<T>(
     );
   }
 
+  return payload;
+}
+
+export async function apiRequest<T>(
+  spec: EndpointSpec,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const payload = await performRequest(spec, options);
+
   // Di sinilah penanda per endpoint dipakai — bukan pemeriksaan bentuk isi.
   return spec.envelope ? unwrapEnvelope<T>(payload, spec.path) : (payload as T);
+}
+
+/**
+ * Untuk endpoint beramplop yang membawa metadata paginasi di samping `data`.
+ *
+ * Endpoint tanpa amplop ditolak di sini alih-alih dibiarkan mengembalikan
+ * paginasi `null` diam-diam: kalau sampai terpanggil untuk endpoint yang salah,
+ * itu keliru pada sisi pemanggil dan harus terlihat.
+ */
+export async function apiRequestPaginated<T>(
+  spec: EndpointSpec,
+  options: ApiRequestOptions = {},
+): Promise<{ items: T; pagination: Pagination | null }> {
+  if (!spec.envelope) {
+    throw new ApiTransportError(
+      `Endpoint ${spec.path} ditandai tanpa amplop, sehingga tidak membawa metadata paginasi.`,
+    );
+  }
+
+  const payload = await performRequest(spec, options);
+
+  return {
+    items: unwrapEnvelope<T>(payload, spec.path),
+    pagination: readPagination(payload),
+  };
 }

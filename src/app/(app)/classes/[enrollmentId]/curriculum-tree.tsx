@@ -1,0 +1,132 @@
+import type { ContentKind, CurriculumModule, LockStatus } from "@/lib/api/types";
+
+/**
+ * Server Component — tidak ada `"use client"`. Pohon kurikulum tidak punya
+ * interaksi apa pun, jadi tidak perlu satu byte JavaScript pun di browser.
+ */
+
+const KIND_LABELS: Record<ContentKind, string> = {
+  lesson: "Materi",
+  quiz: "Kuis",
+  assignment: "Tugas",
+  live_session: "Sesi langsung",
+};
+
+function kindLabel(kind: ContentKind): string {
+  // Fallback untuk `kind` yang belum dikenal: tampilkan nilai aslinya alih-alih
+  // kosong, supaya jenis baru dari backend langsung terlihat saat integrasi.
+  return KIND_LABELS[kind] ?? kind;
+}
+
+/**
+ * `position` menentukan urutan tampilan. `Array.prototype.sort` bersifat stabil,
+ * jadi `position` kembar mempertahankan urutan asli dari backend.
+ */
+function byPosition<T extends { position: number }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => a.position - b.position);
+}
+
+/** `null` berarti pemeriksaan gembok gagal, bukan berarti terbuka. */
+export type LockStatusMap = ReadonlyMap<number, LockStatus | null>;
+
+export function CurriculumTree({
+  modules,
+  lockStatuses,
+}: {
+  modules: CurriculumModule[];
+  lockStatuses: LockStatusMap;
+}) {
+  if (modules.length === 0) {
+    return (
+      <p className="rounded-md border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">
+        Kurikulum kelas ini belum berisi modul.
+      </p>
+    );
+  }
+
+  return (
+    <ol className="space-y-4">
+      {byPosition(modules).map((module) => (
+        <li key={module.module_id} className="rounded-md border border-slate-200 bg-white">
+          <div className="border-b border-slate-100 px-4 py-3">
+            <h2 className="font-medium">
+              <span className="text-slate-400">{module.position}.</span> {module.title}
+            </h2>
+          </div>
+
+          {module.contents.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-slate-500">Modul ini belum berisi konten.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {byPosition(module.contents).map((content) => (
+                <ContentRow
+                  key={content.content_item_id}
+                  content={content}
+                  status={lockStatuses.get(content.content_item_id) ?? null}
+                  known={lockStatuses.has(content.content_item_id)}
+                />
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ContentRow({
+  content,
+  status,
+  known,
+}: {
+  content: CurriculumModule["contents"][number];
+  status: LockStatus | null;
+  known: boolean;
+}) {
+  const unknown = known && status === null;
+  // Status tidak diketahui diperlakukan sebagai terkunci. Bila ragu, pilih yang
+  // tertutup — menampilkan konten sebagai terbuka padahal belum tentu justru
+  // menyesatkan.
+  const locked = status?.locked ?? true;
+  const prerequisites = status?.missing_prerequisites ?? [];
+
+  return (
+    <li className="px-4 py-3">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className={locked ? "text-slate-500" : "text-slate-900"}>
+            <span aria-hidden="true">{locked ? "🔒 " : ""}</span>
+            {content.title}
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span>{kindLabel(content.kind)}</span>
+            {content.is_graded ? (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5">dinilai</span>
+            ) : null}
+          </p>
+        </div>
+
+        <span className="shrink-0 text-xs text-slate-500">
+          {unknown ? "status tidak diketahui" : locked ? "terkunci" : "terbuka"}
+        </span>
+      </div>
+
+      {locked && prerequisites.length > 0 ? (
+        <div className="mt-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="font-medium">Prasyarat yang belum terpenuhi:</p>
+          <ul className="mt-1 list-inside list-disc">
+            {prerequisites.map((prerequisite) => (
+              <li key={prerequisite}>{prerequisite}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {unknown ? (
+        <p className="mt-2 rounded bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          Status gembok gagal diambil dari backend. Konten diperlakukan sebagai terkunci.
+        </p>
+      ) : null}
+    </li>
+  );
+}

@@ -1,87 +1,121 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { endpoints } from "@/lib/api/endpoints";
-import { ApiError } from "@/lib/api/errors";
-import { callApi } from "@/lib/api/server";
-import { ROLE_LEARNER, type AuthUser } from "@/lib/api/types";
+import { loadApi, reauthPath } from "@/lib/api/result";
+import { callApiPaginated } from "@/lib/api/server";
+import type { EnrollmentSummary } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 
-/**
- * Tujuan pengalihan setelah login. Di F-01 halaman ini baru membuktikan
- * sesinya hidup dengan memanggil `GET /auth/me` dari sisi server. Daftar kelas
- * sesungguhnya (`GET /enrollment/mine`) adalah pekerjaan F-02.
- */
+const PAGE_SIZE = 20;
+
+function parsePage(raw: string | undefined): number {
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= 1 ? value : 1;
+}
+
 export default async function ClassesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reauth?: string }>;
+  searchParams: Promise<{ page?: string; reauth?: string }>;
 }) {
-  const { reauth } = await searchParams;
+  const { page: rawPage, reauth } = await searchParams;
+  const page = parsePage(rawPage);
 
-  let user: AuthUser | null = null;
-  let failure: string | null = null;
-  let unauthorized = false;
+  // Daftar ini sudah tersaring backend: `/enrollment/mine` hanya mengembalikan
+  // enrollment milik pemegang token. Tidak ada penyaringan tambahan di sini —
+  // menduplikasi aturan kepemilikan di klien hanya menyamarkan siapa yang
+  // sebenarnya menegakkannya.
+  const result = await loadApi(() =>
+    callApiPaginated<EnrollmentSummary[]>(endpoints.enrollmentMine(), {
+      searchParams: { page, pageSize: PAGE_SIZE },
+    }),
+  );
 
-  try {
-    user = await callApi<AuthUser>(endpoints.me());
-  } catch (error) {
-    if (error instanceof ApiError && error.isUnauthorized) {
-      unauthorized = true;
-    } else {
-      failure = error instanceof Error ? error.message : "Gagal memuat profil.";
-    }
+  // Di luar `try` — lihat catatan pada `loadApi`.
+  if (!result.ok && result.unauthorized && reauth !== "1") {
+    redirect(reauthPath(`${ROUTES.classes}?page=${page}&reauth=1`));
   }
 
-  // `redirect()` bekerja dengan melempar, jadi ia harus berada di luar blok
-  // try — di dalamnya, ia akan tertangkap `catch` dan pengalihan batal.
-  //
-  // Penanda `reauth` membuat perbaikan ini hanya dicoba sekali. Tanpa itu,
-  // backend yang terus membalas 401 menghasilkan pengalihan bolak-balik tanpa
-  // henti antara halaman ini dan route refresh.
-  if (unauthorized && reauth !== "1") {
-    const back = encodeURIComponent(`${ROUTES.classes}?reauth=1`);
-    redirect(`/api/auth/refresh?next=${back}`);
+  if (!result.ok) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">Kelas saya</h1>
+        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+          {result.message}
+        </p>
+      </div>
+    );
   }
+
+  const { items: enrollments, pagination } = result.value;
+  const totalPage = pagination?.totalPage ?? 1;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold">Kelas saya</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Daftar kelas dari <code>GET /enrollment/mine</code> ditambahkan pada F-02.
+          {pagination
+            ? `${pagination.totalRow} kelas terdaftar.`
+            : "Kelas yang terdaftar atas nama Anda."}
         </p>
       </div>
 
-      {unauthorized ? (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          Sesi ditolak backend meski sudah diperbarui. Silakan masuk kembali.
+      {enrollments.length === 0 ? (
+        <p className="rounded-md border border-slate-200 bg-white px-4 py-6 text-sm text-slate-600">
+          Belum ada kelas terdaftar untuk akun ini.
         </p>
-      ) : null}
+      ) : (
+        <ul className="space-y-3">
+          {enrollments.map((enrollment) => (
+            <li key={enrollment.enrollment_id}>
+              <Link
+                href={ROUTES.classDetail(enrollment.enrollment_id)}
+                className="block rounded-md border border-slate-200 bg-white p-4 hover:border-slate-400"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-medium">{enrollment.program_title}</h2>
+                    <p className="mt-1 text-sm text-slate-600">{enrollment.cohort_name}</p>
+                  </div>
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                    {enrollment.status}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  enrollment #{enrollment.enrollment_id}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {failure ? (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {failure}
-        </p>
-      ) : null}
+      {/* Tanpa navigasi ini, learner dengan kelas lebih dari satu halaman akan
+          melihat sebagian dan mengira itu seluruhnya. */}
+      {totalPage > 1 ? (
+        <nav className="flex items-center justify-between text-sm" aria-label="Paginasi">
+          {page > 1 ? (
+            <Link href={`${ROUTES.classes}?page=${page - 1}`} className="underline">
+              ← Sebelumnya
+            </Link>
+          ) : (
+            <span className="text-slate-400">← Sebelumnya</span>
+          )}
 
-      {user ? (
-        <section className="rounded-md border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-medium text-slate-700">Sesi aktif</h2>
-          <dl className="mt-3 grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-            <dt className="text-slate-500">Nama</dt>
-            <dd>{user.person}</dd>
-            <dt className="text-slate-500">Email</dt>
-            <dd>{user.email}</dd>
-            <dt className="text-slate-500">Peran</dt>
-            <dd>
-              {user.uslo === ROLE_LEARNER ? "Learner" : `uslo ${user.uslo}`}
-            </dd>
-          </dl>
-          <p className="mt-3 text-xs text-slate-500">
-            Data ini diambil server dari <code>GET /auth/me</code>. Token yang dipakai ada di
-            cookie <code>httpOnly</code> dan tidak pernah dikirim ke browser.
-          </p>
-        </section>
+          <span className="text-slate-600">
+            Halaman {page} dari {totalPage}
+          </span>
+
+          {page < totalPage ? (
+            <Link href={`${ROUTES.classes}?page=${page + 1}`} className="underline">
+              Berikutnya →
+            </Link>
+          ) : (
+            <span className="text-slate-400">Berikutnya →</span>
+          )}
+        </nav>
       ) : null}
     </div>
   );
