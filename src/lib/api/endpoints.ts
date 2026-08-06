@@ -26,6 +26,16 @@ export const endpoints = {
     auth: false,
   }),
 
+  /**
+   * Belum dikonsumsi berkas mana pun. Dipertahankan karena berkas ini adalah
+   * cerminan kontrak, bukan daftar endpoint yang kebetulan dipanggil hari ini —
+   * cerminan separuh lebih menyesatkan daripada entri yang menganggur.
+   *
+   * Bagi yang nanti memakainya: sejak `454ed1f`, endpoint ini dapat membalas
+   * `401 Session no longer active` meski access token yang dikirim masih sah,
+   * karena sesi refresh yang menaunginya bisa sudah dicabut. Responsnya juga
+   * TIDAK memuat `refresh_token` — pakai `AuthUser`, bukan `LoginData`.
+   */
   me: (): EndpointSpec => ({
     path: `${V1}/auth/me`,
     envelope: true,

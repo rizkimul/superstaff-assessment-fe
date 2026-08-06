@@ -5,7 +5,33 @@ berikutnya, sehingga sesi baru dapat melanjutkan tanpa konteks percakapan lama.
 
 ## Task berikutnya
 
-F-06 — Deploy & akun demo
+F-06 — Deploy & akun demo (**sedang berjalan**)
+
+Persiapan selesai: README, konfigurasi Railway, temuan CORS. Yang tersisa
+menunggu Rizki — deploy, pengisian kredensial demo, dan verifikasi tujuh asumsi
+kontrak terhadap backend sungguhan. Rinciannya di `impl/F-06.md`.
+
+**Diperbarui 2026-08-07 — F-07 sudah dijalankan Rizki; F-08 selesai.**
+Yang tersisa di F-06: deploy, pengisian kredensial demo, dan penelusuran alur di
+lingkungan ter-deploy. Urutan berikutnya: F-09 (butuh kontrak `/auth/logout`),
+lalu F-11, lalu F-10 (butuh kontrak `/content_sidecar`).
+
+**Catatan asli 2026-08-07 — F-06 terblokir F-07.** Refaktor auth backend
+(`454ed1f`) memindahkan login ke tabel `users`/`user_roles`, sehingga akun demo
+harus dibuat ulang lewat `scripts/seed_test_accounts.py` dan datanya lewat
+`scripts/seed_demo_program.py`. Akun tanpa baris `user_roles` tetap berhasil
+login (`uslo: 0`) lalu ditolak `403` di setiap endpoint learner — gejala yang
+terbaca seperti frontend rusak. Lihat F-07 di `backlog.md`.
+
+Empat task lain lahir dari perbandingan yang sama: F-08 (selaraskan kontrak),
+F-09 (keluar mencabut sesi backend), F-10 (`/content_sidecar`), F-11 (tabel
+breakdown). Tidak ada kode berjalan yang rusak — sepuluh rute yang ditandai
+`deprecated` ADR-011 keranjang A tak satu pun dipakai repo ini.
+
+Dua baris "belum diverifikasi" pada tabel di bawah sudah terjawab dari kode
+backend dan tinggal ditutup sebagai bagian F-08: `POST /auth/refresh_token`
+**beramplop**, dan `data`-nya **memuat** `refresh_token` baru hasil rotasi.
+Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 
 ## Selesai
 
@@ -16,25 +42,34 @@ F-06 — Deploy & akun demo
 | F-03 | 2026-08-06 | 3/3 terpenuhi | Diuji dengan `TZ=Asia/Jakarta` untuk membuktikan penanganan zona waktu. Catatan pasif F-02 kini tertutup: kuis terkunci dirender tanpa `href`, dan `start` langsung pun ditolak backend. Bentuk jawaban `multi_choice` **belum diverifikasi**. Lihat `impl/F-03.md`. |
 | F-04 | 2026-08-06 | 3/3 terpenuhi | `breakdown` dirender penampil generik — diuji pada tiga bentuk berbeda (datar, bersarang, array) tanpa perubahan kode, karena bentuk sebenarnya belum diketahui. Tombol klaim sengaja selalu aktif. Lihat `impl/F-04.md`. |
 | F-05 | 2026-08-06 | 3/3 terpenuhi | Diuji tanpa cookie sama sekali; backend menerima permintaan dengan `auth-header=null`. Halaman berfungsi penuh tanpa JavaScript. Sekalian mengoreksi klaim "nol JavaScript" yang keliru di F-02 dan F-04. Lihat `impl/F-05.md`. |
+| F-08 | 2026-08-07 | 6/6 butir + `endpoints.me()` diputuskan | Kontrak, tipe, dan dokumen; tanpa perubahan halaman. Rotasi refresh diuji dua arah (tanpa token baru → yang lama dipertahankan; dengan token baru → dirotasi). Akun `uslo: 0` tetap boleh login. Lihat `impl/F-08.md`. |
 
 ## Butuh keputusan
 
-### F-01 — `API_BASE_URL` belum diisi
+### F-01 — `API_BASE_URL`: **terjawab**
 
-Konteks: `.env.local` belum ada dan tidak dapat dibuat dari sisi saya (pola
-berkas rahasia). Tanpa itu aplikasi tidak dapat dijalankan terhadap backend
-sungguhan.
-Opsi: (a) Rizki mengisi `API_BASE_URL` di `.env.local`; (b) menunda sampai F-06.
-Rekomendasi: (a) — integrasi sungguhan sebaiknya diverifikasi sejak F-02,
-bukan menumpuk di akhir.
+Sudah diisi Rizki di `.env.local` (2026-08-07). Untuk deploy, nilainya
+didaftarkan terpisah di dashboard Railway — berkas `.env*` tidak ikut ter-deploy.
 
-### F-06 — CORS mungkin tidak diperlukan
+### F-08 — dua celah kontrak masih terbuka
 
-Konteks: seluruh permintaan ke backend bersifat server→server melalui BFF,
-sehingga browser tidak pernah menjadi origin permintaan dan CORS tidak berlaku.
-Opsi: (a) tetap minta origin didaftarkan sebagai jaring pengaman; (b) lewati.
-Rekomendasi: putuskan saat F-06, setelah terlihat apakah ada permintaan dari
-browser yang tersisa.
+Konteks: `POST /auth/logout` (dibutuhkan F-09) dan `GET /content_sidecar`
+(dibutuhkan F-10) belum terdokumentasi bentuknya. Tempatnya sudah disediakan di
+`api-contract.md` dengan penanda, tidak diisi tebakan.
+Opsi: (a) Rizki menempelkan model respons dari kode backend; (b) diturunkan dari
+Swagger `/docs` backend saat integrasi.
+Rekomendasi: (a) — `api-contract.md` berlabel acuan tunggal, jadi isinya
+sebaiknya dari sumber aslinya, bukan hasil pengamatan runtime.
+
+### F-06 — CORS: **terjawab, tidak diperlukan**
+
+Diverifikasi dari kode saat F-06: sepuluh pemanggil backend semuanya sisi
+server, dan dua-satunya `fetch()` dari browser menuju `/api/auth/*` milik
+aplikasi ini sendiri. Browser tidak pernah mengirim header `Origin` ke backend,
+sehingga allowlist-nya tidak pernah dievaluasi.
+Keputusan: **jangan minta penambahan origin.** Allowlist deny-by-default adalah
+kontrol keamanan; melonggarkannya tanpa kebutuhan adalah kemunduran. Berlaku
+selama tidak ada fitur yang memanggil backend langsung dari peramban.
 
 <!-- Format bila terisi:
 ### F-XX — <ringkas masalahnya>
@@ -51,13 +86,16 @@ task backend.
 
 | Endpoint | Yang tertulis | Yang sebenarnya | Dampak |
 |---|---|---|---|
-| `POST /auth/refresh_token` | Terdaftar di bagian Autentikasi dengan `response.data`, tetapi tidak ada di tabel amplop | Belum diuji ke backend sungguhan | Diperlakukan **beramplop**, konsisten dengan endpoint auth lain. Bila keliru, ubah `envelope` di `src/lib/api/endpoints.ts` |
-| `POST /auth/refresh_token` | Respons `{access_token, expired_at}` — apakah memuat `refresh_token` baru belum dipastikan | Belum diuji ke backend sungguhan | Ditangani dua-duanya: yang baru dipakai bila ada, yang lama dipertahankan bila tidak. Perlu dicek saat F-03 |
+| ~~`POST /auth/refresh_token` — amplop~~ | Tidak ada di tabel amplop | **Beramplop** | ✅ **Ditutup F-08.** Tebakan awal benar; `endpoints.ts` tidak perlu diubah |
+| ~~`POST /auth/refresh_token` — token rotasi~~ | Belum dipastikan memuat `refresh_token` baru | **Memuat**, hasil rotasi | ✅ **Ditutup F-08.** Tipe dijadikan wajib; pemeriksaan runtime tetap ada karena medan ini gagal tanpa bersuara |
+| `GET /auth/me` | Bentuk `data` "sama persis dengan login" | **Tanpa `refresh_token`** — `user_sessions` hanya menyimpan hash-nya. Dapat membalas `401 Session no longer active` meski access token sah | Kontrak & komentar diperbarui di F-08. Belum ada kode yang memanggilnya, jadi tidak ada perilaku yang berubah |
+| `POST /auth/login` — `uslo` | Id peran 1–5 | Dari tabel `user_roles`; **`0`** bila tanpa peran. Login tetap berhasil, lalu `403` di setiap endpoint learner | Konstanta `ROLE_NONE` ditambahkan agar kondisinya punya nama. Klien **tidak** menolak login karenanya (H5) |
+| `POST /auth/login` — `person`, `defpassword` | `person` nama; `defpassword` penanda | `person` = `first_name`+`last_name`, dapat **string kosong**; `defpassword` **selalu 0** | Terdokumentasi di tipe. Keduanya tidak dirender di mana pun saat ini |
 | `GET /enrollment/{id}/curriculum` | Respons hanya modul dan konten | Sesuai kontrak — tetapi tidak memuat judul program/cohort | Halaman kurikulum terpaksa menampilkan `enrollment #12` alih-alih nama kelas. Tidak diakali di klien: mencarinya lewat `/enrollment/mine` tidak andal karena berpaginasi. Saran perbaikan backend, bukan blokir |
 | `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |
 | `POST /quiz_attempt/start` | `expires_at: "2026-08-06T10:15:00"` — tanpa `Z`, tanpa offset | Belum diuji ke backend sungguhan | **Diasumsikan UTC.** Bila backend memaksudkan waktu lokal, hitung mundur meleset 7 jam. Koreksinya satu baris di `src/lib/datetime.ts`. Saran: cantumkan zona waktu di responsnya |
 | `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | Belum diuji ke backend sungguhan | Tidak ada bentuk untuk `multi_choice`. Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban akan salah dihitung **tanpa galat yang terlihat** — wajib dicek pertama saat integrasi |
 | `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak | Layar tidak dapat menampilkan sisa jatah percobaan. Saran perbaikan backend |
-| `GET /final_grade` | `breakdown` ditulis harfiah `{ ... }` | Belum diuji ke backend sungguhan | Ditangani penampil generik (datar/bersarang/array) plus JSON mentah, jadi tidak memblokir. Bentuk sebenarnya perlu dicatat di `api-contract.md` begitu terlihat |
+| ~~`GET /final_grade` — bentuk `breakdown`~~ | Ditulis harfiah `{ ... }` | **Array komponen**: `label`, `source_kind`, `weight`, `content_item_ids`, `component_score`, `weighted_score` | ✅ **Ditutup F-08** — bentuknya dicatat di `api-contract.md`. Penampil generik sudah merendernya benar; tabel khususnya adalah F-11 |
 | `GET /final_grade` | Tidak ada penanda kelayakan klaim | Sesuai kontrak | Frontend tidak dapat memberi tahu learner sebelum ia mencoba klaim, karena izin `CERTIFICATE_SELF_SERVICE` tidak terlihat. Saran: tambahkan `can_claim_certificate` |
 | `POST /certificate/claim` | Kode galat klaim ganda tidak disebut | Belum diuji ke backend sungguhan | Pesan apa pun ditampilkan apa adanya; tidak ada pencocokan kode galat di klien |

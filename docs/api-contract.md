@@ -3,6 +3,11 @@
 Diverifikasi langsung dari kode backend pada 2026-08-06. Repo ini tidak memuat
 kode backend, jadi berkas inilah acuan tunggalnya.
 
+**Diperbarui 2026-08-07 (F-08)** menyusul refaktor autentikasi backend
+`454ed1f`, yang memindahkan login/me/refresh/logout dari `User`+`UserLogin` ke
+`users`+`user_roles`+`user_sessions`. Bagian [Autentikasi](#autentikasi) ditulis
+ulang; sisanya tidak berubah.
+
 Base URL: dari environment (`API_BASE_URL`). Swagger backend: `/docs`.
 
 ---
@@ -33,6 +38,9 @@ Varian paginasi menambahkan `page`, `size`, `pageSize`, `totalRow`, `totalPage`.
 | `POST /api/v1/certificate/claim` | ❌ tidak |
 | `GET /api/v1/certificate/verify` | ❌ tidak |
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | ✅ ada |
+| `POST /api/v1/auth/refresh_token` | ✅ ada — **terverifikasi F-08** |
+| `POST /api/v1/auth/logout` | ❓ belum terdokumentasi — lihat F-09 |
+| `GET /api/v1/content_sidecar` | ❓ belum terdokumentasi — lihat F-10 |
 
 Jangan menormalkan perbedaan ini dengan menebak. Buat klien API-nya menerima
 penanda eksplisit per endpoint.
@@ -43,15 +51,39 @@ penanda eksplisit per endpoint.
 
 ## Autentikasi
 
+> **Ditulis ulang 2026-08-07 (F-08)** setelah refaktor `454ed1f`. Sumber data
+> login kini `users` / `user_profiles` / `user_roles` / `user_sessions`, bukan
+> `User` + `UserLogin`. Akun yang hanya ada di tabel `User` lama **tidak dapat
+> masuk sama sekali**.
+
+### ⚠️ Dua perilaku yang gejalanya menyesatkan
+
+Keduanya tampak seperti frontend yang rusak, padahal bukan.
+
+**1. `uslo: 0` — login berhasil, semua endpoint learner menolak.**
+
+`uslo` sekarang dibaca dari tabel `user_roles`, dan bernilai **0** bila pengguna
+tidak punya baris di sana. Akun seperti itu **tetap berhasil login** — token
+terbit normal — lalu ditolak `403` oleh `require_known_role()` di setiap
+endpoint learner.
+
+Inilah nasib 500 akun hasil seed T-27, yang dibuat tanpa satu pun baris
+`user_roles`. Bila akun demo tiba-tiba mendapat `403` di mana-mana, periksa
+`uslo` pada respons login lebih dulu sebelum mencurigai klien.
+
+**2. `GET /auth/me` dapat membalas `401 Session no longer active`** meski access
+token yang dikirim masih sah. Access token tidak lagi cukup: sesi refresh yang
+menaunginya bisa sudah dicabut atau kedaluwarsa di `user_sessions`.
+
 ### `POST /api/v1/auth/login`
 
 ```jsonc
 // request
 { "email": "...", "password": "..." }
 
-// response.data
+// response.data  (beramplop)
 {
-  "user_id": 1, "person": "Nama", "email": "...", "uslo": 4,
+  "user_id": 1, "person": "Nama Lengkap", "email": "...", "uslo": 4,
   "access_token": "...", "refresh_token": "...",
   "expired_at": 1754400000,      // epoch detik
   "defpassword": 0,
@@ -61,23 +93,47 @@ penanda eksplisit per endpoint.
 }
 ```
 
-`uslo` adalah id peran: 1 Admin · 2 Moderator · 3 Instruktur · 4 Learner · 5 Affiliator.
+| Medan | Catatan pasca-`454ed1f` |
+|---|---|
+| `uslo` | Nilai `Role` skema baru dari `user_roles`, **bukan** `User.user_role` lama. `0` = tanpa peran. 1 Admin · 2 Moderator · 3 Instruktur · 4 Learner · 5 Affiliator |
+| `person` | Dirangkai dari `first_name` + `last_name`. Dapat berupa **string kosong** bila profil belum terisi — jangan diandalkan sebagai label yang selalu ada |
+| `defpassword` | **Selalu 0.** Pemicunya tidak mungkin ada di skema baru |
 
 ### `GET /api/v1/auth/me`
 
-Bentuk `data` sama persis dengan login.
+Bentuk `data` sama dengan login, **kecuali `refresh_token` yang sengaja
+dihilangkan** — `user_sessions` hanya menyimpan hash-nya, sehingga nilai aslinya
+memang tidak dapat dikembalikan.
+
+Dapat membalas `401 Session no longer active`; lihat peringatan di atas.
 
 ### `POST /api/v1/auth/refresh_token`
 
 ```jsonc
-{ "refresh_token": "..." }        // request
-{ "access_token": "...", "expired_at": 1754400000 }   // response.data
+// request
+{ "refresh_token": "..." }
+
+// response.data  (beramplop)
+{ "access_token": "...", "refresh_token": "...", "expired_at": 1754400000 }
 ```
 
+**Terverifikasi F-08:** responsnya **beramplop**, dan `data` **memuat**
+`refresh_token` baru hasil rotasi. Dua catatan "belum diverifikasi" sebelumnya
+sudah tertutup.
+
 **Refresh token dirotasi** (T-07/H7): nilai yang baru saja dikirim menjadi tidak
-berlaku setelah respons ini. Klien wajib menyimpan yang baru. Verifikasi apakah
-respons memuat `refresh_token` baru; bila tidak, jangan buang yang lama sebelum
-dipastikan.
+berlaku setelah respons ini, jadi klien wajib menyimpan penggantinya.
+
+### `POST /api/v1/auth/logout`
+
+**Belum terdokumentasi di sini.** Endpoint ini ada sejak `454ed1f` dan mencabut
+sesi di `user_sessions` beserta jejak `revoked_at`, tetapi bentuk permintaan dan
+responsnya belum dicatat. Dibutuhkan F-09; jangan menebaknya.
+
+Yang perlu dilengkapi: badan permintaan (dugaan `{ refresh_token }`), amplop atau
+tidak, dan kode galat bila token sudah tidak ada.
+
+---
 
 Seluruh permintaan terautentikasi memakai header `Authorization: Bearer <access_token>`.
 
@@ -166,6 +222,24 @@ adanya — jangan disembunyikan, karena justru itu buktinya aturan ditegakkan se
 membuat nilai dapat ditelusuri. `stale: true` berarti sumbernya berubah dan
 perhitungan ulang belum berjalan.
 
+**Bentuk `breakdown` — diketahui 2026-08-07 (F-08)**, dari
+`app/service/grading_engine.py`. Ia sebuah **array** objek komponen:
+
+```jsonc
+"breakdown": [
+  { "label": "Kuis 1",
+    "source_kind": "quiz",        // dapat null bila komponen menunjuk
+                                  // konten yang tidak dapat dinilai
+    "weight": 0.4,
+    "content_item_ids": [9],      // praktis selalu satu elemen sejak migrasi 0015
+    "component_score": 80.0,
+    "weighted_score": 32.0 }
+]
+```
+
+Penampil tabelnya adalah pekerjaan F-11. Penampil generik yang ada sekarang
+sudah merender bentuk ini dengan benar, jadi tidak ada yang mendesak.
+
 ### 7. `POST /api/v1/certificate/claim`
 
 ```jsonc
@@ -194,6 +268,17 @@ Respons sengaja diminimalkan (M11): tidak memuat `enrollment_id`, `final_score`,
 
 Tandai di `docs/PROGRESS.md` bila ternyata berbeda saat integrasi:
 
-- Apakah respons `refresh_token` memuat refresh token baru
-- Bentuk persis `breakdown` pada `final_grade`
 - Kode galat spesifik untuk attempt kedaluwarsa dan klaim ganda
+- Zona waktu `expires_at` dan `issued_at` — keduanya dikirim naif, tanpa `Z`
+  maupun offset. Klien mengasumsikan **UTC**; lihat `src/lib/datetime.ts`
+- Bentuk jawaban `multi_choice` pada `quiz_attempt/submit` — kontrak hanya
+  mendefinisikan `selected_option_id` tunggal per entri, sementara klien
+  mengirim **entri berulang** dengan `question_version_id` sama. Bila backend
+  tidak menggabungkannya, nilai salah dihitung **tanpa galat yang terlihat**
+- Bentuk `POST /auth/logout` (F-09) dan `GET /content_sidecar` (F-10)
+
+**Ditutup 2026-08-07 (F-08):**
+
+- ~~Apakah respons `refresh_token` memuat refresh token baru~~ → ya, dan
+  responsnya beramplop
+- ~~Bentuk persis `breakdown` pada `final_grade`~~ → array komponen, lihat di atas

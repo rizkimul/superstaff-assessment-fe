@@ -1,13 +1,34 @@
-/** Bentuk data dari `docs/api-contract.md`. Hanya yang dipakai F-01. */
+/** Bentuk data dari `docs/api-contract.md`. */
 
 /** id peran: 1 Admin · 2 Moderator · 3 Instruktur · 4 Learner · 5 Affiliator. */
 export const ROLE_LEARNER = 4;
 
+/**
+ * Pengguna tanpa baris di tabel `user_roles`.
+ *
+ * Sejak refaktor `454ed1f`, akun seperti ini **tetap berhasil login** — token
+ * terbit normal — lalu ditolak `403` oleh `require_known_role()` di setiap
+ * endpoint learner. Gejalanya terbaca seperti frontend rusak, padahal datanya
+ * yang kurang.
+ *
+ * Klien tidak menolak login karena nilai ini; menolak di sini berarti klien
+ * menjadi penjaga (H5). Konstanta ini ada agar kondisinya punya nama saat
+ * didiagnosis.
+ */
+export const ROLE_NONE = 0;
+
 export type AuthUser = {
   user_id: number;
+  /**
+   * Dirangkai backend dari `first_name` + `last_name`, sehingga dapat berupa
+   * **string kosong** bila profil belum terisi. Jangan diandalkan sebagai label
+   * yang selalu ada — sediakan cadangan bila dirender.
+   */
   person: string;
   email: string;
+  /** Dari tabel `user_roles`. `0` berarti tanpa peran — lihat `ROLE_NONE`. */
   uslo: number;
+  /** Selalu `0` di skema baru; pemicunya tidak mungkin ada lagi. */
   defpassword: number;
   info: {
     first_name: string | null;
@@ -20,7 +41,13 @@ export type AuthUser = {
   };
 };
 
-/** `data` dari `POST /auth/login` — profil pengguna plus pasangan token. */
+/**
+ * `data` dari `POST /auth/login` — profil pengguna plus pasangan token.
+ *
+ * Catatan: `GET /auth/me` mengembalikan bentuk yang sama **tanpa**
+ * `refresh_token`; `user_sessions` hanya menyimpan hash-nya. Karena itu
+ * `AuthUser` — bukan tipe ini — yang benar untuk respons `/auth/me`.
+ */
 export type LoginData = AuthUser & {
   access_token: string;
   refresh_token: string;
@@ -31,15 +58,17 @@ export type LoginData = AuthUser & {
 /**
  * `data` dari `POST /auth/refresh_token`.
  *
- * `refresh_token` ditandai opsional dengan sengaja: kontrak tidak memastikan
- * apakah nilai baru ikut dikirim, dan `docs/api-contract.md` menandainya
- * sebagai belum terverifikasi. Tipe ini memaksa kode memikirkan kedua
- * kemungkinan alih-alih mengasumsikan salah satunya.
+ * `refresh_token` wajib sejak F-08: kontraknya sudah terverifikasi dari kode
+ * backend — responsnya beramplop dan selalu memuat token baru hasil rotasi.
+ *
+ * Meski begitu, `refresh.ts` tetap memeriksa nilainya saat runtime. Tipe hanya
+ * berlaku saat kompilasi, dan medan ini gagal tanpa bersuara: menyimpan
+ * `undefined` berarti sesi mati pada siklus refresh berikutnya.
  */
 export type RefreshData = {
   access_token: string;
   expired_at: number;
-  refresh_token?: string;
+  refresh_token: string;
 };
 
 // --- Alur learner (F-02) ---

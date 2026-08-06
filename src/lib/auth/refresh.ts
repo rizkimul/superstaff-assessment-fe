@@ -15,14 +15,22 @@ async function requestRefresh(current: Session): Promise<Session> {
     body: { refresh_token: current.refresh_token },
   });
 
+  // Refresh token dirotasi backend (T-07/H7): nilai yang baru saja dikirim
+  // menjadi tidak berlaku, jadi penggantinya wajib disimpan.
+  //
+  // Sejak F-08 tipenya menyatakan medan ini wajib — kontraknya terverifikasi.
+  // Pemeriksaan runtime tetap ada karena tipe hanya berlaku saat kompilasi, dan
+  // kegagalan medan ini tidak bersuara: menyimpan nilai kosong berarti sesi
+  // mati satu siklus kemudian, jauh dari penyebabnya.
+  const rotated =
+    typeof data.refresh_token === "string" && data.refresh_token !== ""
+      ? data.refresh_token
+      : current.refresh_token;
+
   return {
     access_token: data.access_token,
     expired_at: data.expired_at,
-    // Refresh token dirotasi backend (T-07/H7): nilai yang baru saja dikirim
-    // menjadi tidak berlaku. Kontrak belum memastikan apakah penggantinya ikut
-    // dalam respons ini, jadi yang lama hanya dibuang bila ada penggantinya —
-    // membuangnya tanpa pengganti berarti sesi mati seketika.
-    refresh_token: data.refresh_token ?? current.refresh_token,
+    refresh_token: rotated,
   };
 }
 
