@@ -160,6 +160,28 @@ export type QuizSubmitResult = {
 
 // --- Nilai akhir & sertifikat (F-04) ---
 
+/**
+ * Satu komponen di dalam `breakdown` milik `GET /final_grade`.
+ *
+ * Bentuk ini diketahui sejak F-08 dari `app/service/grading_engine.py`, tetapi
+ * belum pernah dilihat langsung dari respons sungguhan. Karena itu ia dipakai
+ * lewat type guard di `breakdown-table.tsx`, bukan sebagai anotasi pada
+ * `FinalGrade.breakdown` — yang tetap `unknown`.
+ *
+ * `source_kind` dan `content_item_ids` ditandai opsional agar ketiadaannya
+ * tidak menjatuhkan seluruh tabel; keduanya memperkaya, bukan menjadi kolom.
+ */
+export type GradeBreakdownComponent = {
+  label: string;
+  /** `null` bila komponen menunjuk konten yang tidak dapat dinilai. */
+  source_kind?: string | null;
+  weight: number;
+  /** Praktis selalu satu elemen sejak migrasi 0015 — tetapi tidak dijamin. */
+  content_item_ids?: number[];
+  component_score: number;
+  weighted_score: number;
+};
+
 export type FinalGrade = {
   enrollment_id: number;
   score: number;

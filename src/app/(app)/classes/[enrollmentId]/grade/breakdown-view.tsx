@@ -1,10 +1,21 @@
+import { BreakdownTable, asBreakdownComponents } from "./breakdown-table";
+
 /**
  * Penampil `breakdown` dari `GET /final_grade`.
  *
- * Bentuk `breakdown` tidak diketahui: kontrak menuliskannya harfiah sebagai
- * `{ ... }` dan menandainya belum terverifikasi. Karena itu komponen ini tidak
- * mengasumsikan susunan apa pun — ia menelusuri nilai yang datang dan
- * merendernya sebagaimana adanya.
+ * Dua jalur, dicoba berurutan:
+ *
+ * 1. Bentuk array komponen yang didokumentasikan (F-08) → tabel khusus.
+ * 2. Bentuk lain apa pun → penampil generik di bawah, apa adanya.
+ *
+ * Jalur kedua dipertahankan meski bentuknya kini diketahui, karena bentuk itu
+ * berasal dari deskripsi kode backend dan belum pernah dilihat dari respons
+ * sungguhan. Perbedaan kecil tidak boleh membuat rincian hilang sama sekali —
+ * dan bila jalur kedua yang terpakai, alasannya dinyatakan di layar supaya
+ * pergeseran bentuk tidak lewat tanpa disadari.
+ *
+ * Penampil generik ini tidak mengasumsikan susunan apa pun — ia menelusuri
+ * nilai yang datang dan merendernya sebagaimana adanya.
  *
  * Yang **tidak** dilakukan di sini: menghitung, menjumlahkan, membobot, atau
  * mencocokkan `breakdown` dengan `score`. Angka yang tampil adalah angka yang
@@ -102,6 +113,8 @@ export function BreakdownView({ breakdown }: { breakdown: unknown }) {
     (isPlainObject(breakdown) && Object.keys(breakdown).length === 0) ||
     (Array.isArray(breakdown) && breakdown.length === 0);
 
+  const components = asBreakdownComponents(breakdown);
+
   return (
     <section className="rounded-md border border-slate-200 bg-white p-4">
       <h2 className="font-medium">Rincian per komponen</h2>
@@ -110,8 +123,17 @@ export function BreakdownView({ breakdown }: { breakdown: unknown }) {
         <p className="mt-3 text-sm text-slate-600">
           Backend tidak mengirim rincian untuk nilai ini.
         </p>
-      ) : (
+      ) : components ? (
         <div className="mt-3">
+          <BreakdownTable components={components} />
+        </div>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Bentuk rincian berbeda dari yang tercatat di <code>docs/api-contract.md</code>,
+            jadi ditampilkan apa adanya. Tidak ada data yang hilang — hanya tabel per
+            komponennya yang tidak dapat disusun.
+          </p>
           <BreakdownNode value={breakdown} depth={0} />
         </div>
       )}
