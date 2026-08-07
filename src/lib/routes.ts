@@ -9,8 +9,12 @@ export const ROUTES = {
   /** Detail konten non-kuis; kuis punya halamannya sendiri lewat `quiz()`. */
   content: (enrollmentId: number | string, contentItemId: number | string) =>
     `/classes/${enrollmentId}/content/${contentItemId}`,
-  /** Kerangka penyusun — Admin dan Instruktur. */
+  /** Kerangka penyusun — Admin saja sejak F-16. */
   manage: "/manage",
+  managePrograms: "/manage/programs",
+  manageProgramDetail: (programVersionId: number | string) =>
+    `/manage/programs/${programVersionId}`,
+  manageQuestions: "/manage/questions",
   /** Keterangan untuk peran yang tidak punya halaman awal di prototipe ini. */
   account: "/account",
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */

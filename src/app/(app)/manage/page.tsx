@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { loadApi, reauthPath } from "@/lib/api/result";
 import { currentUser } from "@/lib/api/server";
-import { canReachAuthoring, canManageGradingScheme, roleHome, roleLabel } from "@/lib/auth/roles";
+import { canManageGradingScheme, roleLabel } from "@/lib/auth/roles";
 import { ROUTES } from "@/lib/routes";
 
 /**
@@ -22,24 +23,38 @@ import { ROUTES } from "@/lib/routes";
 type AuthoringFlow = {
   title: string;
   detail: string;
-  /** Apa yang sebenarnya ditunggu — ditulis sesuai keadaan, bukan asumsi. */
-  waitingOn: string;
+  /** `null` berarti alurnya belum dibangun; isinya menyebut apa yang ditunggu. */
+  href: string | null;
+  waitingOn?: string;
   adminOnly: boolean;
 };
 
 const FLOWS: AuthoringFlow[] = [
   {
-    title: "Bank soal & penyusunan kuis",
+    title: "Program version",
     detail:
-      "Telusuri bank soal, buat soal dan versinya, terbitkan, susun kuis, lalu pasang ke content item.",
-    waitingOn: "F-13 di repo ini — endpointnya sudah tersedia sejak 2026-08-07",
+      "Titik masuk rantai penyusunan. Dari sini kurikulumnya dibuka untuk memilih content item — bukan diketik.",
+    href: ROUTES.managePrograms,
+    adminOnly: false,
+  },
+  {
+    title: "Bank soal",
+    detail: "Telusuri soal beserta status versinya. Membuat dan menerbitkan menyusul di tahap B.",
+    href: ROUTES.manageQuestions,
+    adminOnly: false,
+  },
+  {
+    title: "Penyusunan kuis & pemasangan ke konten",
+    detail: "Susun kuis dari soal terbit, lalu pasang ke content item bertipe kuis.",
+    href: null,
+    waitingOn: "F-13 tahap C & D",
     adminOnly: false,
   },
   {
     title: "Skema penilaian & komponennya",
-    detail:
-      "Atur skema penilaian sebuah program version beserta bobot tiap komponennya.",
-    waitingOn: "F-14 di repo ini — endpointnya sudah tersedia sejak 2026-08-07",
+    detail: "Atur skema penilaian sebuah program version beserta bobot tiap komponennya.",
+    href: null,
+    waitingOn: "F-14",
     adminOnly: true,
   },
 ];
@@ -70,10 +85,8 @@ export default async function ManagePage({
 
   const user = result.value;
 
-  // Pengalihan berdasarkan jawaban backend, bukan berdasarkan tebakan klien.
-  // Learner yang membuka halaman ini dikembalikan ke daftar kelasnya, bukan
-  // dilayani halaman kosong.
-  if (!canReachAuthoring(user.uslo)) redirect(roleHome(user.uslo));
+  // Penjagaan peran ada di `manage/layout.tsx` supaya seluruh sub-halaman
+  // ikut terlindungi tanpa perlu diulang di sini.
 
   const visibleFlows = FLOWS.filter(
     (flow) => !flow.adminOnly || canManageGradingScheme(user.uslo),
@@ -93,13 +106,25 @@ export default async function ManagePage({
         {visibleFlows.map((flow) => (
           <li key={flow.title} className="rounded-md border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="font-medium">{flow.title}</h2>
-              <span className="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-900">
-                belum tersedia
-              </span>
+              <h2 className="font-medium">
+                {flow.href ? (
+                  <Link href={flow.href} className="underline">
+                    {flow.title}
+                  </Link>
+                ) : (
+                  flow.title
+                )}
+              </h2>
+              {flow.href ? null : (
+                <span className="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-900">
+                  belum tersedia
+                </span>
+              )}
             </div>
             <p className="mt-2 text-sm text-slate-600">{flow.detail}</p>
-            <p className="mt-2 text-xs text-slate-500">Menunggu: {flow.waitingOn}</p>
+            {flow.waitingOn ? (
+              <p className="mt-2 text-xs text-slate-500">Menunggu: {flow.waitingOn}</p>
+            ) : null}
           </li>
         ))}
       </ul>

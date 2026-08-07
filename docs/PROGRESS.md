@@ -26,14 +26,12 @@ terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 
 - **F-06** — tinggal pengisian kredensial demo di README. Deploy sudah jalan dan
   terverifikasi.
-- **F-13 dan F-14** — endpoint-nya **terverifikasi ada** setelah deploy ulang
-  backend 2026-08-07 (163 → 167 rute; sebelum itu ketiganya masih `404` saat
-  dipanggil langsung). Penghalangnya kini **berbeda dan tunggal: tidak ada akun
-  Admin.** Ketiga endpoint penyusun membalas `403` dengan akun learner yang
-  tersedia, bentuk `/program_version/{id}/curriculum` tidak dideklarasikan
-  OpenAPI sehingga hanya dapat diketahui dari respons hidup, dan keduanya penuh
-  operasi tulis yang tidak layak diserahkan tanpa sekali pun dijalankan.
-  **Yang dibutuhkan: kredensial akun Admin demo.**
+- **F-13** — **tahap A selesai** (navigasi program version, kurikulum penyusun,
+  bank soal; seluruhnya baca-saja). Tahap B, C, dan D menyusul: membuat soal dan
+  versinya, menyusun kuis, lalu memasangnya ke content item. Akun Admin sudah
+  tersedia dan terverifikasi (`uslo: 1`). Lihat `impl/F-13.md`.
+- **F-14** — belum mulai; memakai ulang navigasi program version dan kurikulum
+  penyusun yang dibangun di F-13 tahap A.
 
 **Diperbarui 2026-08-07 — sinkronisasi T-63/T-64/T-65, dan satu keputusan.**
 Empat endpoint daftar untuk penyusun kini tersedia: `GET /program_version`

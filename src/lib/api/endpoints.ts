@@ -123,6 +123,52 @@ export const endpoints = {
     auth: true,
   }),
 
+  // --- Alur penyusun (F-13/F-14), semuanya bergerbang CATALOG_PROGRAM_READ
+  //     yang hanya dimiliki Admin. Lihat `canReachAuthoring()`.
+
+  /** Daftar program version — titik masuk seluruh rantai penyusunan. */
+  programVersions: (): EndpointSpec => ({
+    path: `${V1}/program_version`,
+    envelope: true,
+    auth: true,
+  }),
+
+  /**
+   * Kurikulum sisi penyusun. Bentuknya sama dengan kurikulum learner, ditambah
+   * `configured` per konten — diamati dari respons hidup 2026-08-07, karena
+   * OpenAPI tidak mendeklarasikannya.
+   */
+  programVersionCurriculum: (programVersionId: number): EndpointSpec => ({
+    path: `${V1}/program_version/${programVersionId}/curriculum`,
+    envelope: false,
+    auth: true,
+  }),
+
+  questionList: (): EndpointSpec => ({
+    path: `${V1}/question/list`,
+    envelope: true,
+    auth: true,
+  }),
+
+  /**
+   * Detail soal beserta seluruh versinya. `question_id` lewat query, bukan path.
+   *
+   * ⚠️ Respons ini **memuat kunci jawaban** (`options[].is_correct`). Ia hanya
+   * boleh dikonsumsi dari `src/app/(app)/manage/**`; halaman learner memakai
+   * `quizAttemptStart()`, yang memang tidak pernah mengirimkannya (C3).
+   */
+  questionDetail: (): EndpointSpec => ({
+    path: `${V1}/question`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizList: (): EndpointSpec => ({
+    path: `${V1}/quiz/list`,
+    envelope: true,
+    auth: true,
+  }),
+
   // Sengaja tanpa autentikasi (F-05) — respons diminimalkan di backend (M11).
   certificateVerify: (): EndpointSpec => ({
     path: `${V1}/certificate/verify`,
