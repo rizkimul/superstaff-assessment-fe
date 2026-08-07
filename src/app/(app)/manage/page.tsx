@@ -44,10 +44,10 @@ const FLOWS: AuthoringFlow[] = [
     adminOnly: false,
   },
   {
-    title: "Penyusunan kuis & pemasangan ke konten",
-    detail: "Susun kuis dari soal terbit, lalu pasang ke content item bertipe kuis.",
-    href: null,
-    waitingOn: "F-13 tahap C & D",
+    title: "Kuis",
+    detail:
+      "Susun kuis dari soal terbit beserta versinya. Memasangnya ke content item menyusul di tahap D.",
+    href: ROUTES.manageQuizzes,
     adminOnly: false,
   },
   {

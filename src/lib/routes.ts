@@ -17,6 +17,9 @@ export const ROUTES = {
   manageQuestions: "/manage/questions",
   manageQuestionNew: "/manage/questions/new",
   manageQuestionDetail: (questionId: number | string) => `/manage/questions/${questionId}`,
+  manageQuizzes: "/manage/quizzes",
+  manageQuizNew: "/manage/quizzes/new",
+  manageQuizDetail: (quizId: number | string) => `/manage/quizzes/${quizId}`,
   /** Keterangan untuk peran yang tidak punya halaman awal di prototipe ini. */
   account: "/account",
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */

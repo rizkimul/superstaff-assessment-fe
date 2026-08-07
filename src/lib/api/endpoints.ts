@@ -194,6 +194,46 @@ export const endpoints = {
     auth: true,
   }),
 
+  /** `quiz_id` lewat query. Respons memuat versi beserta itemnya, tanpa amplop. */
+  quizDetail: (): EndpointSpec => ({
+    path: `${V1}/quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizCreate: (): EndpointSpec => ({
+    path: `${V1}/quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Membuat versi baru. **Badan permintaannya kosong** dan `quiz_id` dikirim
+   * lewat query — bentuk yang mudah salah tulis, jadi path-nya dibangun di sini
+   * alih-alih diserahkan ke pemanggil.
+   */
+  quizVersionCreate: (quizId: number): EndpointSpec => ({
+    path: `${V1}/quiz/version?quiz_id=${quizId}`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizItemAdd: (): EndpointSpec => ({
+    path: `${V1}/quiz/item`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Menerbitkan versi kuis. Ditolak `422` bila salah satu soalnya belum terbit
+   * (ADR-003) — pesannya menyebut berapa soal dan apa yang harus dilakukan.
+   */
+  quizPublish: (): EndpointSpec => ({
+    path: `${V1}/quiz/publish`,
+    envelope: false,
+    auth: true,
+  }),
+
   // Sengaja tanpa autentikasi (F-05) — respons diminimalkan di backend (M11).
   certificateVerify: (): EndpointSpec => ({
     path: `${V1}/certificate/verify`,
