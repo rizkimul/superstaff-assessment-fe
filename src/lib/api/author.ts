@@ -60,6 +60,55 @@ export type QuestionSummary = {
   stem: string;
 };
 
+/**
+ * Opsi jawaban sisi penyusun — **memuat kunci jawaban**.
+ *
+ * Ini tipe yang membuat berkas ini ada. Padanan learner-nya, `QuizOption` di
+ * `types.ts`, hanya punya `id` dan `body`; backend memang tidak pernah
+ * mengirim `is_correct` pada `quiz_attempt/start` (C3).
+ */
+export type AuthorQuestionOption = {
+  option_id: number;
+  body: string;
+  is_correct: boolean;
+  position: number;
+};
+
+export type AuthorQuestionVersion = {
+  question_version_id: number;
+  version_no: number;
+  stem: string;
+  kind: QuestionKind;
+  word_limit: number | null;
+  /** `null` = masih draft. Versi terbit tidak dapat disunting (ADR-003). */
+  published_at: string | null;
+  options: AuthorQuestionOption[];
+};
+
+/** Respons `GET /question?question_id=` — tanpa amplop. */
+export type AuthorQuestionDetail = {
+  question_id: number;
+  status: string;
+  versions: AuthorQuestionVersion[];
+};
+
+/**
+ * Respons `POST /question` dan `POST /question/version` — keduanya `201` dengan
+ * bentuk yang sama: soal beserta versi yang baru dibuat, digabung datar.
+ */
+export type QuestionVersionCreated = AuthorQuestionVersion & {
+  question_id: number;
+  status: string;
+};
+
+/** Badan permintaan untuk membuat soal atau menambah versinya. */
+export type QuestionDraft = {
+  stem: string;
+  kind: QuestionKind;
+  word_limit?: number | null;
+  options?: Array<{ body: string; is_correct: boolean; position: number }>;
+};
+
 export type QuizSummary = {
   quiz_id: number;
   title: string;

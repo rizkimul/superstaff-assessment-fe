@@ -26,10 +26,11 @@ terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 
 - **F-06** — tinggal pengisian kredensial demo di README. Deploy sudah jalan dan
   terverifikasi.
-- **F-13** — **tahap A selesai** (navigasi program version, kurikulum penyusun,
-  bank soal; seluruhnya baca-saja). Tahap B, C, dan D menyusul: membuat soal dan
-  versinya, menyusun kuis, lalu memasangnya ke content item. Akun Admin sudah
-  tersedia dan terverifikasi (`uslo: 1`). Lihat `impl/F-13.md`.
+- **F-13** — **tahap A & B selesai**: navigasi program version, kurikulum penyusun,
+  bank soal, serta buat/versi/terbitkan soal. Tahap C (susun kuis) dan D (pasang
+  ke content item) menyusul. Tahap B meninggalkan dua soal uji berawalan
+  `[uji F-13]` yang **tidak dapat dihapus** — backend tidak menyediakan endpoint
+  hapus soal. Lihat `impl/F-13.md`.
 - **F-14** — belum mulai; memakai ulang navigasi program version dan kurikulum
   penyusun yang dibangun di F-13 tahap A.
 

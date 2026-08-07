@@ -163,6 +163,31 @@ export const endpoints = {
     auth: true,
   }),
 
+  /** `201` dengan soal + versi pertamanya, tanpa amplop. */
+  questionCreate: (): EndpointSpec => ({
+    path: `${V1}/question`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /** `201`, bentuk sama dengan `questionCreate`. */
+  questionVersionCreate: (): EndpointSpec => ({
+    path: `${V1}/question/version`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * `200` dengan `{question_id, question_version_id, published_at}`.
+   * Menerbitkan versi yang sudah terbit dibalas `409` — ADR-003. Pesannya
+   * ditampilkan apa adanya; tidak ada pemeriksaan tandingan di klien.
+   */
+  questionPublish: (): EndpointSpec => ({
+    path: `${V1}/question/publish`,
+    envelope: false,
+    auth: true,
+  }),
+
   quizList: (): EndpointSpec => ({
     path: `${V1}/quiz/list`,
     envelope: true,

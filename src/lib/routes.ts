@@ -15,6 +15,8 @@ export const ROUTES = {
   manageProgramDetail: (programVersionId: number | string) =>
     `/manage/programs/${programVersionId}`,
   manageQuestions: "/manage/questions",
+  manageQuestionNew: "/manage/questions/new",
+  manageQuestionDetail: (questionId: number | string) => `/manage/questions/${questionId}`,
   /** Keterangan untuk peran yang tidak punya halaman awal di prototipe ini. */
   account: "/account",
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */

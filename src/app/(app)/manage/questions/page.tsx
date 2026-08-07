@@ -71,7 +71,15 @@ export default async function QuestionBankPage({
     <div className="space-y-6">
       <div className="space-y-2">
         {backLink}
-        <h1 className="text-xl font-semibold">Bank soal</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold">Bank soal</h1>
+          <Link
+            href={ROUTES.manageQuestionNew}
+            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+          >
+            Soal baru
+          </Link>
+        </div>
         <p className="text-sm text-slate-600">
           {pagination ? `${pagination.totalRow} soal terdaftar.` : "Daftar soal."}
         </p>
@@ -88,7 +96,14 @@ export default async function QuestionBankPage({
               key={question.question_id}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p>{question.stem}</p>
+              <p>
+                <Link
+                  href={ROUTES.manageQuestionDetail(question.question_id)}
+                  className="underline"
+                >
+                  {question.stem}
+                </Link>
+              </p>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <span>{KIND_LABELS[question.kind] ?? question.kind}</span>
                 <span>·</span>
@@ -135,7 +150,8 @@ export default async function QuestionBankPage({
       ) : null}
 
       <p className="text-xs text-slate-500">
-        Membuat soal, menambah versi, dan menerbitkannya ditambahkan pada tahap B F-13.
+        Menyusun kuis dari soal terbit dan memasangnya ke content item ditambahkan pada tahap C
+        dan D F-13.
       </p>
     </div>
   );
