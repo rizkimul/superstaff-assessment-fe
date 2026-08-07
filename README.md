@@ -80,6 +80,17 @@ Responsnya sengaja diminimalkan: tanpa `enrollment_id`, `final_score`,
 > Langkah 3–8 membutuhkan akun demo yang datanya sudah disiapkan: terdaftar di
 > sebuah kelas, punya kuis yang dapat dikerjakan, dan nilai yang lulus.
 
+> ⚠️ **Soal `multi_choice` belum dapat dijawab.** Kontrak hanya mendefinisikan
+> satu `selected_option_id` per entri jawaban. Klien mengirim beberapa entri
+> dengan `question_version_id` sama — satu-satunya susunan yang struktur itu
+> izinkan — dan backend membalas `500`. Mengirim satu opsi saja diterima tetapi
+> dinilai salah.
+>
+> Ini cacat backend yang menunggu keputusan, dan sengaja **tidak** ditambal di
+> klien: menebak bentuk kawat yang lain berarti mengulangi kesalahan yang sama.
+> Galatnya ditampilkan apa adanya — kegagalan yang terlihat lebih baik daripada
+> jawaban yang salah dihitung diam-diam. Rincian di `docs/PROGRESS.md`.
+
 ---
 
 ## Alur yang tercakup

@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/errors";
 import type { LoginData } from "@/lib/api/types";
+import { roleHome } from "@/lib/auth/roles";
 import { writeSession } from "@/lib/auth/session-store";
 
 /**
@@ -42,8 +43,13 @@ export async function POST(request: Request) {
     });
 
     // Hanya identitas yang dikembalikan; token berhenti di server.
+    //
+    // `redirectTo` dihitung di sini karena respons login sudah memuat `uslo` —
+    // menentukan tujuan di tempat lain akan menuntut satu panggilan `/auth/me`
+    // tambahan untuk informasi yang baru saja ada di tangan.
     return NextResponse.json({
       user: { user_id: data.user_id, person: data.person, email: data.email, uslo: data.uslo },
+      redirectTo: roleHome(data.uslo),
     });
   } catch (error) {
     // Pesan penolakan backend diteruskan apa adanya — itu bukti aturannya

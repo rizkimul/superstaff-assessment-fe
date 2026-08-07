@@ -1,7 +1,11 @@
 # Backlog Prototipe Frontend
 
-Total 11 task, ± 19 jam. F-01…F-06 dikerjakan berurutan; F-07…F-11 lahir dari refaktor
-backend 2026-08-07 dan tercatat di bagian terpisah di bawah.
+Total 15 task, ± 28 jam. F-01…F-06 dikerjakan berurutan; F-07…F-11 lahir dari
+refaktor backend 2026-08-07; F-12…F-15 menambahkan alur penyusun. Ketiganya
+tercatat di bagian terpisah di bawah.
+
+Status penyelesaian ada di `docs/PROGRESS.md`, bukan di berkas ini — berkas
+ini rencananya.
 
 Kontrak API ada di `docs/api-contract.md`. Kode `H12`, `H5`, `M11`, `C3` merujuk
 temuan audit backend; penjelasannya ada di kolom **Kenapa** masing-masing task.
@@ -252,4 +256,118 @@ lahir dari sana.
   **satu** content item per komponen (migrasi 0015), jadi `content_item_ids`
   praktis selalu berisi satu elemen.
 - **Prioritas:** Rendah · **Estimasi:** 1 jam
+- **Status:** Belum mulai
+
+---
+
+# Tambahan alur penyusun (admin & instruktur) — 2026-08-07
+
+Prototipe ini learner-only sampai F-11. Backend punya sekitar dua puluh rute
+penyusunan (T-18 sidecar konten, T-20 bank soal & kuis, T-22 skema penilaian)
+yang belum tersentuh antarmuka apa pun — hari ini hanya terbukti lewat skrip
+seed dan tes, bukan lewat alur yang dapat dijalankan orang.
+
+**Ketiganya diblokir T-63, T-64, dan T-65 di backlog backend.** Tidak ada satu
+pun endpoint daftar di skema baru: `GET /question` butuh `question_id`,
+`GET /quiz` butuh `quiz_id`, `GET /grading_scheme` butuh `program_version_id`,
+`GET /content_sidecar` butuh `content_item_id` — dan tak satu pun id itu pernah
+dikembalikan endpoint lain. `program_version_id` bahkan hanya muncul sebagai
+keluaran pada endpoint yang mensyaratkannya sebagai masukan, jadi lingkarannya
+tertutup rapat.
+
+Sesuai CLAUDE.md, endpoint yang tidak menyediakan kebutuhan adalah task backend,
+bukan sesuatu yang diakali di klien. Mengerjakannya sekarang berarti meminta
+penyusun mengetik id secara manual — persis yang T-61 dan T-62 hapus untuk
+learner, dan bertentangan dengan klaim di README repo ini.
+
+Satu hal yang **tidak** diblokir: gerbang izinnya tidak seragam, dan itu
+menentukan bentuk navigasinya. `QUIZ_WRITE` dan `CONTENT_ITEM_WRITE` dimiliki
+Instruktur maupun Admin; `GRADING_SCHEME_MANAGE` hanya Admin. Satu menu untuk
+keduanya akan membuat Instruktur menabrak `403`.
+
+| Task | Isi | Prioritas | Jam | Diblokir |
+|---|---|---|---|---|
+| F-12 | Kerangka & navigasi sadar peran | Tinggi | 2 | — |
+| F-13 | Penyusunan kuis: bank soal → kuis → pasang ke konten | Tinggi | 4 | T-63, T-64, T-65 |
+| F-14 | Skema penilaian & komponennya (admin saja) | Sedang | 2,5 | T-63, T-64 |
+| F-15 | Lewati refresh proaktif pada jalur keluar | Rendah | 0,5 | — |
+
+---
+
+## F-12 — Kerangka & navigasi sadar peran
+
+- **Deskripsi:** Saat ini `proxy.ts` hanya memeriksa ada-tidaknya sesi, dan
+  `ROLE_LEARNER` tidak dipakai satu baris pun — siapa pun yang masuk mendarat di
+  `/classes`. Tambahkan pengarahan berdasarkan `uslo` dari respons login, dan
+  kerangka `/manage` untuk penyusun. Menu di dalamnya menampilkan hanya yang
+  dapat dijangkau peran tersebut.
+- **Kriteria terima:** Admin dan Instruktur mendarat di `/manage`, bukan di
+  daftar kelas kosong; Instruktur tidak melihat tautan skema penilaian, karena
+  `GRADING_SCHEME_MANAGE` bukan miliknya; Learner yang membuka `/manage`
+  diarahkan kembali, **bukan** dilayani halaman kosong; `uslo: 0` (tanpa peran)
+  memperoleh pesan yang menjelaskan keadaannya, bukan halaman rusak.
+- **Kenapa:** Menyembunyikan menu **bukan** kontrol keamanan — backend tetap
+  penjaganya, dan itu tidak berubah. Yang diselesaikan di sini murni kejelasan:
+  admin yang mendarat di daftar kelas kosong akan menyimpulkan sistemnya rusak.
+  `ROLE_NONE` sudah punya nama di `types.ts` sejak F-08 justru untuk keadaan ini.
+- **Prioritas:** Tinggi · **Estimasi:** 2 jam
+- **Status:** Belum mulai
+
+## F-13 — Penyusunan kuis: bank soal → kuis → pasang ke konten
+
+- **Deskripsi:** Alur penyusun dari ujung ke ujung: telusuri bank soal
+  (`GET /question/list`, T-65), buat soal dan versinya, terbitkan, susun kuis
+  beserta itemnya, terbitkan, lalu pasang ke sebuah content item lewat
+  `POST /content_quiz`. Content item dipilih dari pohon kurikulum penyusun
+  (T-64), bukan diketik.
+- **Kriteria terima:** Seluruh alur dapat ditelusuri tanpa satu pun id diketik
+  manual; aturan backend ditampilkan apa adanya saat menolak — versi terbit tidak
+  dapat disunting, dan kuis tidak dapat terbit bila memuat soal draft (ADR-003);
+  kunci jawaban yang muncul di antarmuka penyusun **tidak pernah** ikut ke
+  halaman learner mana pun.
+- **Kenapa:** Inilah pangkal rantai yang membedakan skema baru dari yang lama.
+  Hari ini penilai hanya melihat ujungnya — learner mengerjakan kuis — sementara
+  pangkalnya tersambung oleh `scripts/seed_demo_program.py`. Sebelum migrasi 0015,
+  sebuah kuis dinilai atau tidak ditentukan prefiks judulnya; sekarang ditentukan
+  baris `grading_components` yang menunjuknya. Perbedaan itu hanya terlihat bila
+  ada yang benar-benar menyusunnya.
+- **Diblokir:** T-63, T-64, T-65
+- **Prioritas:** Tinggi · **Estimasi:** 4 jam
+- **Status:** Belum mulai
+
+## F-14 — Skema penilaian & komponennya (admin saja)
+
+- **Deskripsi:** Halaman skema penilaian sebuah program version: `GET`, buat
+  skema, tambah/ubah/hapus komponen. Tiap komponen menunjuk satu content item
+  yang dipilih dari pohon kurikulum penyusun (T-64), bukan diketik.
+- **Kriteria terima:** Penolakan `SUM(weight) <= 100` ditampilkan apa adanya,
+  tanpa validasi tandingan di klien; komponen yang menunjuk konten tak dapat
+  dinilai (`lesson`) ditolak backend dan pesannya ditampilkan; ringkasan bobot
+  yang ditampilkan datang dari backend, bukan dijumlahkan ulang di layar —
+  aturan yang sama dengan `breakdown` di F-04 dan F-11; halaman ini tidak muncul
+  bagi Instruktur.
+- **Kenapa:** Tanpa skema penilaian, `grading_schemes` dan `grading_components`
+  selamanya kosong, mesin skor T-50 tidak menghasilkan apa pun, dan
+  `/final_grade` selalu 404 — halaman nilai F-04 tidak akan pernah punya isi.
+  Menjumlahkan bobot di klien akan menciptakan sumber kebenaran kedua pada angka
+  yang justru harus dapat disengketakan.
+- **Diblokir:** T-63, T-64
+- **Prioritas:** Sedang · **Estimasi:** 2.5 jam
+- **Status:** Belum mulai
+
+## F-15 — Lewati refresh proaktif pada jalur keluar
+
+- **Deskripsi:** `proxy.ts` me-refresh sesi yang hampir kedaluwarsa pada
+  **setiap** path, termasuk `/api/auth/logout`. Kecualikan path itu.
+- **Kriteria terima:** Keluar tepat pada jendela kedaluwarsa tetap mencabut sesi
+  di backend (`revoked: true`), tidak lagi `false`; tidak ada refresh token yang
+  dioper lewat header; perilaku keluar di luar jendela itu tidak berubah.
+- **Kenapa:** F-09 sudah mencatat perlombaan ini di "Yang tidak dikerjakan":
+  bila proxy merotasi tepat sebelum keluar, refresh token di cookie permintaan
+  sudah basi dan pencabutan gagal — diam-diam kembali ke perilaku sebelum F-09.
+  Perbaikannya ternyata lebih murah daripada yang diperkirakan di sana:
+  `/api/v1/auth/logout` bertanda `auth: false` dan tidak membutuhkan access
+  token sama sekali, jadi refresh pada path itu murni merugikan. Melewatinya
+  menutup jendelanya tanpa perlu mengoper refresh token lewat header internal.
+- **Prioritas:** Rendah · **Estimasi:** 0.5 jam
 - **Status:** Belum mulai

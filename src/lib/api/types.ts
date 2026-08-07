@@ -1,21 +1,10 @@
-/** Bentuk data dari `docs/api-contract.md`. */
-
-/** id peran: 1 Admin · 2 Moderator · 3 Instruktur · 4 Learner · 5 Affiliator. */
-export const ROLE_LEARNER = 4;
-
 /**
- * Pengguna tanpa baris di tabel `user_roles`.
+ * Bentuk data dari `docs/api-contract.md`.
  *
- * Sejak refaktor `454ed1f`, akun seperti ini **tetap berhasil login** — token
- * terbit normal — lalu ditolak `403` oleh `require_known_role()` di setiap
- * endpoint learner. Gejalanya terbaca seperti frontend rusak, padahal datanya
- * yang kurang.
- *
- * Klien tidak menolak login karena nilai ini; menolak di sini berarti klien
- * menjadi penjaga (H5). Konstanta ini ada agar kondisinya punya nama saat
- * didiagnosis.
+ * Konstanta peran beserta artinya ada di `src/lib/auth/roles.ts` — nilainya
+ * memang datang dari API, tetapi maknanya adalah aturan navigasi, bukan bentuk
+ * respons.
  */
-export const ROLE_NONE = 0;
 
 export type AuthUser = {
   user_id: number;
@@ -26,7 +15,14 @@ export type AuthUser = {
    */
   person: string;
   email: string;
-  /** Dari tabel `user_roles`. `0` berarti tanpa peran — lihat `ROLE_NONE`. */
+  /**
+   * Dari tabel `user_roles`. `0` berarti tanpa peran — lihat `ROLE_NONE` di
+   * `src/lib/auth/roles.ts`.
+   *
+   * Akun tanpa peran **tetap berhasil login**, lalu ditolak `403` oleh
+   * `require_known_role()` di setiap endpoint learner. Gejalanya terbaca
+   * seperti frontend rusak, padahal datanya yang kurang.
+   */
   uslo: number;
   /** Selalu `0` di skema baru; pemicunya tidak mungkin ada lagi. */
   defpassword: number;

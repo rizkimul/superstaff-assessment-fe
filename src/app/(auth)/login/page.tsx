@@ -10,10 +10,14 @@ import { LoginForm } from "./login-form";
  * `/login?next=https://situs-jahat` akan melempar pengguna ke luar tepat
  * setelah ia berhasil masuk.
  */
-function safeNextPath(raw: string | undefined): string {
-  if (!raw) return ROUTES.classes;
+/**
+ * `null` bila tidak ada tujuan yang sah — bukan `/classes`. Tanpa `next`,
+ * tujuan ditentukan peran (F-12), dan itu baru diketahui setelah login berhasil.
+ */
+function safeNextPath(raw: string | undefined): string | null {
+  if (!raw) return null;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
-    return ROUTES.classes;
+    return null;
   }
   return raw;
 }

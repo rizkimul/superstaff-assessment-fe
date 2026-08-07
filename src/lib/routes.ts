@@ -9,6 +9,10 @@ export const ROUTES = {
   /** Detail konten non-kuis; kuis punya halamannya sendiri lewat `quiz()`. */
   content: (enrollmentId: number | string, contentItemId: number | string) =>
     `/classes/${enrollmentId}/content/${contentItemId}`,
+  /** Kerangka penyusun — Admin dan Instruktur. */
+  manage: "/manage",
+  /** Keterangan untuk peran yang tidak punya halaman awal di prototipe ini. */
+  account: "/account",
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */
   verify: "/verify",
   // `encodeURIComponent` bukan formalitas: format serial tidak disebut kontrak,
@@ -32,5 +36,29 @@ export const PUBLIC_PREFIXES: readonly string[] = [
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Rute yang mengelola sesinya sendiri, dan karenanya tidak boleh disentuh
+ * refresh proaktif di `proxy.ts`.
+ *
+ * Prinsipnya: proxy me-refresh demi **konsumen** sesi, bukan demi rute yang
+ * **mengelola** sesi itu. Ketiganya merugikan bila di-refresh lebih dulu:
+ *
+ * - `/api/auth/logout` — rotasi tepat sebelum keluar membuat refresh token yang
+ *   dikirim ke backend menjadi basi, sehingga pencabutan gagal dan perilakunya
+ *   diam-diam kembali seperti sebelum F-09.
+ * - `/api/auth/refresh` — handler itu memang bertugas me-refresh. Bila proxy
+ *   merotasi lebih dulu, handler membaca cookie permintaan yang sudah mati lalu
+ *   menghapus sesi — persis kebalikan dari tujuannya.
+ * - `/api/auth/login` — sesi yang sebentar lagi ditimpa tidak perlu diperpanjang.
+ */
+const SESSION_MANAGED_PREFIX = "/api/auth";
+
+export function isSessionManagedPath(pathname: string): boolean {
+  return (
+    pathname === SESSION_MANAGED_PREFIX ||
+    pathname.startsWith(`${SESSION_MANAGED_PREFIX}/`)
   );
 }

@@ -22,12 +22,27 @@ meleset — bentuk `breakdown`; kontrak sudah dikoreksi. Satu asumsi **masih
 terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 `single_choice`.
 
-**Seluruh task fungsional selesai (F-01…F-05, F-08…F-11).** Yang tersisa hanya
-**F-06**: deploy ke Railway, pengisian kredensial demo di README, dan
-penelusuran alur di lingkungan ter-deploy — ketiganya menunggu Rizki.
+**Selesai: F-01…F-05, F-08…F-12, F-15.** Yang tersisa:
 
-Satu asumsi kontrak masih terbuka dan hanya dapat ditutup dari sisi data:
-bentuk jawaban `multi_choice`, yang butuh satu soal bertipe itu di seed.
+- **F-06** — tinggal pengisian kredensial demo di README. Deploy sudah jalan dan
+  terverifikasi.
+- **F-13 dan F-14** — **terblokir T-63, T-64, T-65.** Backend belum punya satu
+  pun endpoint daftar di skema baru (`GET /question` butuh `question_id`,
+  `GET /quiz` butuh `quiz_id`, `GET /grading_scheme` butuh `program_version_id`,
+  dan tak satu pun id itu pernah dikembalikan endpoint lain). Mengerjakannya
+  sekarang berarti meminta penyusun mengetik id manual — persis yang T-61/T-62
+  hapus untuk learner. `/manage` menyatakan blokir ini di layar.
+
+**Diperbarui 2026-08-07 — asumsi terakhir sudah diuji, dan hasilnya negatif.**
+Setelah soal `multi_choice` ditambahkan ke seed, bentuk kawat yang dipakai klien
+(Opsi A — entri berulang) terbukti membuat backend membalas `500`. Ini **cacat
+backend yang menunggu keputusan**, bukan sesuatu yang diakali di klien. Rincian
+di tabel temuan di bawah.
+
+Aplikasi ter-deploy sudah diverifikasi (`superstaff-assessment-fe-production.up.railway.app`):
+penjagaan rute, cookie `Secure; HttpOnly`, Server Action **berjalan tanpa perlu**
+`SERVER_ACTIONS_ALLOWED_ORIGINS`, dan verifikasi publik tanpa cookie. Akun demo
+kini **lulus** (skor akhir 70), sehingga klaim sertifikat dapat didemokan.
 
 **Catatan asli 2026-08-07 — F-06 terblokir F-07.** Refaktor auth backend
 (`454ed1f`) memindahkan login ke tabel `users`/`user_roles`, sehingga akun demo
@@ -59,6 +74,8 @@ Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 | F-11 | 2026-08-07 | 4/4 terpenuhi | Tabel komponen dengan penampil generik F-04 sebagai cadangan, diuji pada lima bentuk. `source_kind` dibedakan tiga keadaan — absen ≠ `null`, cacat yang ketahuan saat pengujian. Tetap nol aritmetika. Diselaraskan ulang 2026-08-07 setelah bentuk sungguhan terlihat. Lihat `impl/F-11.md`. |
 | F-09 | 2026-08-07 | 3/3 terpenuhi | Kontrak dibaca dari `/openapi.json` backend, bukan ditebak. Diuji terhadap backend sungguhan: refresh token yang sudah dicabut ditolak saat dipakai ulang. Cookie tetap terhapus saat backend mati; token tidak bocor ke log. Lihat `impl/F-09.md`. |
 | F-10 | 2026-08-07 | 3/3 terpenuhi | Semua konten kurikulum kini bertaut. Nilai diformat dari akhiran nama medan (`_at`, `_sec`), sehingga `live_session` yang belum pernah teramati tetap terender benar tanpa kode khusus. Temuan: `/content_sidecar` tidak menerima `enrollment_id`. Lihat `impl/F-10.md`. |
+| F-12 | 2026-08-07 | 4/4 terpenuhi | Peran dari `/auth/me`, **tidak** disimpan di cookie. Enam nilai `uslo` diuji; jalur learner ke backend sungguhan, lima peran lain lewat stub karena hanya akun learner tersedia. Diukur: 1 panggilan `/auth/me` per halaman. Lihat `impl/F-12.md`. |
+| F-15 | 2026-08-07 | 3/3 terpenuhi | Proxy tidak lagi me-refresh pada `/api/auth/*`. Diuji terhadap backend sungguhan dengan pembanding di jendela kedaluwarsa yang sama: `/classes` tetap dirotasi, keluar tidak. Sekalian menutup cacat sejenis pada `/api/auth/refresh`. Lihat `impl/F-15.md`. |
 
 ## Butuh keputusan
 
@@ -110,7 +127,11 @@ task backend.
 | `GET /enrollment/{id}/curriculum` | Respons hanya modul dan konten | Sesuai kontrak — tetapi tidak memuat judul program/cohort | Halaman kurikulum terpaksa menampilkan `enrollment #12` alih-alih nama kelas. Tidak diakali di klien: mencarinya lewat `/enrollment/mine` tidak andal karena berpaginasi. Saran perbaikan backend, bukan blokir |
 | `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |
 | ~~`POST /quiz_attempt/start` — zona waktu `expires_at`~~ | Tanpa `Z`, tanpa offset | **UTC — terkonfirmasi 2026-08-07.** `"2026-08-06T21:37:30"` menghasilkan sisa tepat 30 menit; waktu lokal akan meleset 7 jam | ✅ **Ditutup.** Asumsi di `src/lib/datetime.ts` benar. Saran tetap berlaku: cantumkan zona waktu agar tidak bergantung pada asumsi |
-| `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | **Masih belum terverifikasi** — kuis demo (`content_item 2`) hanya berisi tiga soal `single_choice`, jadi tidak ada yang bisa diuji | Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban salah dihitung **tanpa galat yang terlihat**. Butuh satu soal `multi_choice` di data seed untuk menutupnya |
+| `POST /quiz_attempt/submit` — `multi_choice` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | ❌ **TERUJI 2026-08-07: entri berulang membuat backend `500 Internal server error`.** Opsi A **salah** | **Cacat backend, bukan klien.** Diuji pada soal qv12 (*"perintah DDL, pilih dua"*): dua entri ber-`question_version_id` sama → `500`; satu entri → diterima tetapi dinilai salah (75, bukan 100). Tidak ada bentuk yang diketahui untuk menjawab `multi_choice` dengan benar. **Menunggu keputusan backend** — tidak diakali di klien |
+| `POST /quiz_attempt/submit` — bentuk jamak | — | `{ "selected_option_ids": [29,30] }` **lolos validasi skema**, tetapi itu tidak membuktikan apa pun: Pydantic mengabaikan medan tak dikenal secara bawaan, sehingga entri itu kemungkinan terbaca sebagai "tidak menjawab" | Perlu dipastikan dari kode handler, bukan dari percobaan — hasilnya ambigu karena soal yang tidak dijawab juga menghasilkan skor penuh (lihat baris berikut) |
+| `POST /quiz_attempt/submit` — penilaian | Tidak disebut | **Soal yang tidak dijawab dikeluarkan dari penyebut.** 3 dari 4 soal dijawab benar + qv12 dilewati → **100**. Tiga yang sama + qv12 dijawab keliru → **75** | **Melewati soal memberi skor lebih tinggi daripada mencoba dan salah.** Insentif terbalik. Temuan backend; klien tidak menyembunyikan maupun mengoreksinya |
+| `POST /auth/login` — pembatasan laju | Tidak disebut | **`429 "Too many attempts. Try again later."`** setelah beberapa login berulang | Ditemukan saat F-12. Pesan ditampilkan apa adanya; tidak ada penanganan khusus di klien. Perlu dicatat di kontrak agar tidak mengejutkan |
+| `POST /quiz_attempt/submit` — pemilihan attempt | Tidak disebut | Komponen nilai memakai **attempt terbaik**, bukan terakhir: attempt 1 (100) tetap dipakai meski attempt 2 menghasilkan 75 | Sekadar catatan; tidak berdampak pada klien |
 | `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak — **tetapi `max_attempts` ada di `GET /content_sidecar`** (teramati: 3), bersama `time_limit_sec` dan `pass_score` | Datanya ternyata tersedia, hanya di endpoint lain. Halaman kuis F-03 dapat menampilkan sisa jatah tanpa perubahan backend. Saran, bukan blokir |
 | `GET /content_sidecar` | OpenAPI tidak mendeklarasikan bentuk respons (`{}`) | Bentuk per `kind` diamati 2026-08-07 dan dicatat di `api-contract.md`; `live_session` **belum teramati** | Ditangani penampil bercadangan — bentuk tak dikenal tetap terender utuh |
 | `GET /content_sidecar` | — | **Tidak menerima `enrollment_id`** | Secara struktural tidak dapat menerapkan prasyarat per learner. Apakah ia membatasi keanggotaan enrollment **belum dapat diuji**: basis data demo hanya memuat konten 1–3 dari satu program. **Pertanyaan untuk backend**, tidak ditambal di klien |

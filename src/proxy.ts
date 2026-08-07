@@ -11,7 +11,7 @@ import {
   serializeSession,
   type Session,
 } from "@/lib/auth/session";
-import { ROUTES, isPublicPath } from "@/lib/routes";
+import { ROUTES, isPublicPath, isSessionManagedPath } from "@/lib/routes";
 
 /**
  * Berkas ini berjalan sebelum setiap permintaan mencapai halaman atau route
@@ -36,7 +36,12 @@ export async function proxy(request: NextRequest) {
   let rotated: Session | null = null;
   let refreshRejected = false;
 
-  if (session && isExpiring(session, Math.floor(Date.now() / 1000))) {
+  // Rute di bawah `/api/auth` mengelola tokennya sendiri; me-refresh lebih dulu
+  // justru merusaknya — terutama keluar, yang mengirim refresh token ke backend
+  // untuk dicabut dan akan gagal bila token itu baru saja dirotasi (F-15).
+  const managesOwnSession = isSessionManagedPath(pathname);
+
+  if (session && !managesOwnSession && isExpiring(session, Math.floor(Date.now() / 1000))) {
     try {
       rotated = await refreshSession(session);
       session = rotated;
