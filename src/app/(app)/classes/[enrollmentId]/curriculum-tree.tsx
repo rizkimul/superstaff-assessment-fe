@@ -100,13 +100,16 @@ function ContentRow({
   const locked = status?.locked ?? true;
   const prerequisites = status?.missing_prerequisites ?? [];
 
-  // Hanya kuis yang punya halaman pengerjaan (F-03), dan hanya bila terbuka.
+  // Kuis menuju halaman pengerjaannya (F-03); tiga `kind` lain menuju halaman
+  // detail baca-saja (F-10). Keduanya hanya bila konten tidak terkunci.
+  //
   // Konten terkunci dirender sebagai teks mati, bukan tautan yang dinonaktifkan
   // lewat CSS — tidak ada `href` yang bisa disalin atau dibuka di tab baru.
-  const quizHref =
-    content.kind === "quiz" && !locked
+  const href = locked
+    ? null
+    : content.kind === "quiz"
       ? ROUTES.quiz(enrollmentId, content.content_item_id)
-      : null;
+      : ROUTES.content(enrollmentId, content.content_item_id);
 
   return (
     <li className="px-4 py-3">
@@ -114,8 +117,8 @@ function ContentRow({
         <div>
           <p className={locked ? "text-slate-500" : "text-slate-900"}>
             <span aria-hidden="true">{locked ? "🔒 " : ""}</span>
-            {quizHref ? (
-              <Link href={quizHref} className="underline">
+            {href ? (
+              <Link href={href} className="underline">
                 {content.title}
               </Link>
             ) : (

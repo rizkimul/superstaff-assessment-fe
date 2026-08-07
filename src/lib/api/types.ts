@@ -115,6 +115,25 @@ export type LockStatus = {
   missing_prerequisites?: string[];
 };
 
+// --- Detail konten (F-10) ---
+
+/**
+ * Respons `GET /content_sidecar`.
+ *
+ * `sidecar` sengaja `unknown`: isinya berbeda untuk tiap `kind`, OpenAPI tidak
+ * mendeklarasikan bentuknya sama sekali, dan `live_session` belum pernah
+ * teramati. Bentuk yang sudah terlihat pada 2026-08-07 tercatat di
+ * `docs/api-contract.md`.
+ */
+export type ContentSidecar = {
+  content_item_id: number;
+  kind: ContentKind;
+  title: string;
+  /** `false` berarti konten ada tetapi sidecar-nya belum diisi — bukan galat. */
+  configured: boolean;
+  sidecar: unknown;
+};
+
 // --- Pengerjaan kuis (F-03) ---
 
 export type QuestionKind = "single_choice" | "multi_choice" | "essay";

@@ -40,7 +40,7 @@ Varian paginasi menambahkan `page`, `size`, `pageSize`, `totalRow`, `totalPage`.
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | ✅ ada |
 | `POST /api/v1/auth/refresh_token` | ✅ ada — **terverifikasi F-08** |
 | `POST /api/v1/auth/logout` | ❌ tidak — `204` tanpa badan |
-| `GET /api/v1/content_sidecar` | ❓ belum terdokumentasi — lihat F-10 |
+| `GET /api/v1/content_sidecar` | ❌ tidak (galat `404` justru beramplop) |
 
 Jangan menormalkan perbedaan ini dengan menebak. Buat klien API-nya menerima
 penanda eksplisit per endpoint.
@@ -189,6 +189,40 @@ Hanya pemilik enrollment yang boleh membacanya; selain itu `403`.
 ```jsonc
 { "locked": true, "missing_prerequisites": ["Modul 1 - Lesson 1"] }
 ```
+
+### 3b. `GET /api/v1/content_sidecar?content_item_id=1`
+
+Satu-satunya jalur baca untuk sidecar `lesson`, `assignment`, dan
+`live_session`. Izinnya `CONTENT_ITEM_READ`, dimiliki `Role.LEARNER`.
+
+```jsonc
+// response 200 — tanpa amplop
+{ "content_item_id": 1, "kind": "lesson", "title": "Materi: Pengantar SQL",
+  "configured": true,
+  "sidecar": { ... } }        // isi berbeda per `kind`
+```
+
+`configured: false` berarti konten ada tetapi sidecar-nya belum diisi — **bukan**
+galat dan **bukan** 404. Ketiganya harus dapat dibedakan di layar.
+
+**Isi `sidecar` per `kind`** — diamati dari respons hidup 2026-08-07, karena
+OpenAPI tidak mendeklarasikan bentuk responsnya sama sekali (`{}`):
+
+| `kind` | Medan | Status |
+|---|---|---|
+| `lesson` | `material_key`, `material_source`, `duration_sec` | teramati |
+| `quiz` | `quiz_version_id`, `time_limit_sec`, `max_attempts`, `pass_score`, `shuffle_questions` | teramati |
+| `assignment` | `brief`, `due_at`, `max_score`, `is_group` | teramati |
+| `live_session` | — | **belum teramati**; tidak ada di data demo |
+
+Galat `404` justru berbentuk amplop (`{success, code, message, detail, data, meta}`)
+dan memuat `detail` — sudah tertangani `extractDetail`.
+
+> ⚠️ **Endpoint ini tidak menerima `enrollment_id`.** Karena itu ia secara
+> struktural tidak dapat menerapkan prasyarat per learner: tidak ada konteks
+> enrollment untuk dievaluasi. Apakah ia membatasi berdasarkan keanggotaan
+> enrollment sama sekali **belum dapat diuji** — basis data demo hanya memuat
+> konten 1–3, semuanya milik satu program. Lihat `docs/PROGRESS.md`.
 
 ### 4. `POST /api/v1/quiz_attempt/start`
 

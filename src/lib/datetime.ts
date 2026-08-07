@@ -59,6 +59,31 @@ export function formatServerDateTime(raw: string | null | undefined): string | n
   return `${new Date(milliseconds).toISOString().slice(0, 19).replace("T", " ")} UTC`;
 }
 
+/**
+ * Durasi dalam detik menjadi bentuk yang terbaca — `900` → `"15 menit"`.
+ *
+ * Ini konversi satuan untuk tampilan, bukan penurunan fakta baru: angka
+ * aslinya tetap yang ditampilkan sebagai nilai utama, dan bentuk ini hanya
+ * petunjuk di sampingnya. Berbeda dari larangan menghitung ulang nilai (F-04),
+ * yang menyangkut angka yang wewenangnya ada di server.
+ */
+export function formatSecondsHuman(totalSeconds: number): string | null {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return null;
+
+  const seconds = Math.floor(totalSeconds);
+  const parts: string[] = [];
+
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+
+  if (hours > 0) parts.push(`${hours} jam`);
+  if (minutes > 0) parts.push(`${minutes} menit`);
+  if (rest > 0) parts.push(`${rest} detik`);
+
+  return parts.length > 0 ? parts.join(" ") : null;
+}
+
 /** `mm:ss`, tidak pernah negatif. */
 export function formatDuration(milliseconds: number): string {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));

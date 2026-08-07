@@ -85,6 +85,20 @@ export const endpoints = {
     auth: true,
   }),
 
+  /**
+   * Sidecar konten — satu-satunya jalur baca untuk `lesson`, `assignment`, dan
+   * `live_session`. Id dikirim sebagai query `content_item_id`, bukan di path.
+   *
+   * Respons `200` tanpa amplop; galat `404` justru berbentuk amplop dan memuat
+   * `detail`, yang sudah ditangani `extractDetail`. Izinnya `CONTENT_ITEM_READ`,
+   * dimiliki `Role.LEARNER`.
+   */
+  contentSidecar: (): EndpointSpec => ({
+    path: `${V1}/content_sidecar`,
+    envelope: false,
+    auth: true,
+  }),
+
   quizAttemptStart: (): EndpointSpec => ({
     path: `${V1}/quiz_attempt/start`,
     envelope: false,

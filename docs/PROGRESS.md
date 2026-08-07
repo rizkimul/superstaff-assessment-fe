@@ -22,10 +22,12 @@ meleset — bentuk `breakdown`; kontrak sudah dikoreksi. Satu asumsi **masih
 terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 `single_choice`.
 
-Yang tersisa di F-06: deploy, pengisian kredensial demo, dan penelusuran alur di
-lingkungan ter-deploy. **F-10** tinggal satu-satunya task fungsional yang belum
-dikerjakan, dan tidak lagi terhalang — bentuk `GET /content_sidecar` dapat
-diambil dari `/openapi.json` seperti yang dilakukan F-09.
+**Seluruh task fungsional selesai (F-01…F-05, F-08…F-11).** Yang tersisa hanya
+**F-06**: deploy ke Railway, pengisian kredensial demo di README, dan
+penelusuran alur di lingkungan ter-deploy — ketiganya menunggu Rizki.
+
+Satu asumsi kontrak masih terbuka dan hanya dapat ditutup dari sisi data:
+bentuk jawaban `multi_choice`, yang butuh satu soal bertipe itu di seed.
 
 **Catatan asli 2026-08-07 — F-06 terblokir F-07.** Refaktor auth backend
 (`454ed1f`) memindahkan login ke tabel `users`/`user_roles`, sehingga akun demo
@@ -56,6 +58,7 @@ Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 | F-08 | 2026-08-07 | 6/6 butir + `endpoints.me()` diputuskan | Kontrak, tipe, dan dokumen; tanpa perubahan halaman. Rotasi refresh diuji dua arah (tanpa token baru → yang lama dipertahankan; dengan token baru → dirotasi). Akun `uslo: 0` tetap boleh login. Lihat `impl/F-08.md`. |
 | F-11 | 2026-08-07 | 4/4 terpenuhi | Tabel komponen dengan penampil generik F-04 sebagai cadangan, diuji pada lima bentuk. `source_kind` dibedakan tiga keadaan — absen ≠ `null`, cacat yang ketahuan saat pengujian. Tetap nol aritmetika. Diselaraskan ulang 2026-08-07 setelah bentuk sungguhan terlihat. Lihat `impl/F-11.md`. |
 | F-09 | 2026-08-07 | 3/3 terpenuhi | Kontrak dibaca dari `/openapi.json` backend, bukan ditebak. Diuji terhadap backend sungguhan: refresh token yang sudah dicabut ditolak saat dipakai ulang. Cookie tetap terhapus saat backend mati; token tidak bocor ke log. Lihat `impl/F-09.md`. |
+| F-10 | 2026-08-07 | 3/3 terpenuhi | Semua konten kurikulum kini bertaut. Nilai diformat dari akhiran nama medan (`_at`, `_sec`), sehingga `live_session` yang belum pernah teramati tetap terender benar tanpa kode khusus. Temuan: `/content_sidecar` tidak menerima `enrollment_id`. Lihat `impl/F-10.md`. |
 
 ## Butuh keputusan
 
@@ -108,7 +111,9 @@ task backend.
 | `GET /content_item/{id}/lock_status` | Contoh kontrak hanya kasus terkunci | Belum diuji ke backend sungguhan | Belum pasti apakah konten tanpa prasyarat mengirim `missing_prerequisites: []` atau menghilangkan fieldnya. Kode menangani keduanya |
 | ~~`POST /quiz_attempt/start` — zona waktu `expires_at`~~ | Tanpa `Z`, tanpa offset | **UTC — terkonfirmasi 2026-08-07.** `"2026-08-06T21:37:30"` menghasilkan sisa tepat 30 menit; waktu lokal akan meleset 7 jam | ✅ **Ditutup.** Asumsi di `src/lib/datetime.ts` benar. Saran tetap berlaku: cantumkan zona waktu agar tidak bergantung pada asumsi |
 | `POST /quiz_attempt/submit` | Entri jawaban hanya mendefinisikan `selected_option_id` **tunggal** | **Masih belum terverifikasi** — kuis demo (`content_item 2`) hanya berisi tiga soal `single_choice`, jadi tidak ada yang bisa diuji | Dikirim sebagai **entri berulang** dengan `question_version_id` sama (Opsi A). Bila backend tidak menggabungkannya, jawaban salah dihitung **tanpa galat yang terlihat**. Butuh satu soal `multi_choice` di data seed untuk menutupnya |
-| `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak | Layar tidak dapat menampilkan sisa jatah percobaan. Saran perbaikan backend |
+| `POST /quiz_attempt/start` | Memuat `attempt_no`, tidak memuat `max_attempts` | Sesuai kontrak — **tetapi `max_attempts` ada di `GET /content_sidecar`** (teramati: 3), bersama `time_limit_sec` dan `pass_score` | Datanya ternyata tersedia, hanya di endpoint lain. Halaman kuis F-03 dapat menampilkan sisa jatah tanpa perubahan backend. Saran, bukan blokir |
+| `GET /content_sidecar` | OpenAPI tidak mendeklarasikan bentuk respons (`{}`) | Bentuk per `kind` diamati 2026-08-07 dan dicatat di `api-contract.md`; `live_session` **belum teramati** | Ditangani penampil bercadangan — bentuk tak dikenal tetap terender utuh |
+| `GET /content_sidecar` | — | **Tidak menerima `enrollment_id`** | Secara struktural tidak dapat menerapkan prasyarat per learner. Apakah ia membatasi keanggotaan enrollment **belum dapat diuji**: basis data demo hanya memuat konten 1–3 dari satu program. **Pertanyaan untuk backend**, tidak ditambal di klien |
 | `GET /final_grade` — bentuk `breakdown` | F-08 mencatat `component_score`, `weight` pecahan, tanpa `computed` — dari deskripsi `grading_engine.py` | **Respons hidup 2026-08-07:** medan skor bernama **`score`** dan dapat `null`; `weight` berupa **70/30**; ada medan **`computed`** | ✅ Kontrak dikoreksi ke bentuk teramati. Klien menerima kedua nama medan skor. **Perbedaan ini perlu dipastikan di sisi backend** — apakah `grading_engine.py` memang memakai nama lain saat serialisasi |
 | `GET /final_grade` — arti `computed` | Tidak disebut | Boolean, muncul di tiap komponen | Ditampilkan mentah tanpa tafsir. Perlu didokumentasikan backend |
 | `GET /final_grade` | Tidak ada penanda kelayakan klaim | Sesuai kontrak | Frontend tidak dapat memberi tahu learner sebelum ia mencoba klaim, karena izin `CERTIFICATE_SELF_SERVICE` tidak terlihat. Saran: tambahkan `can_claim_certificate` |

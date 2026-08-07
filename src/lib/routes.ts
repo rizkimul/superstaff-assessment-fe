@@ -6,6 +6,9 @@ export const ROUTES = {
   quiz: (enrollmentId: number | string, contentItemId: number | string) =>
     `/classes/${enrollmentId}/quiz/${contentItemId}`,
   grade: (enrollmentId: number | string) => `/classes/${enrollmentId}/grade`,
+  /** Detail konten non-kuis; kuis punya halamannya sendiri lewat `quiz()`. */
+  content: (enrollmentId: number | string, contentItemId: number | string) =>
+    `/classes/${enrollmentId}/content/${contentItemId}`,
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */
   verify: "/verify",
   // `encodeURIComponent` bukan formalitas: format serial tidak disebut kontrak,
