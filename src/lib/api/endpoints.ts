@@ -123,6 +123,117 @@ export const endpoints = {
     auth: true,
   }),
 
+  // --- Alur penyusun (F-13/F-14), semuanya bergerbang CATALOG_PROGRAM_READ
+  //     yang hanya dimiliki Admin. Lihat `canReachAuthoring()`.
+
+  /** Daftar program version — titik masuk seluruh rantai penyusunan. */
+  programVersions: (): EndpointSpec => ({
+    path: `${V1}/program_version`,
+    envelope: true,
+    auth: true,
+  }),
+
+  /**
+   * Kurikulum sisi penyusun. Bentuknya sama dengan kurikulum learner, ditambah
+   * `configured` per konten — diamati dari respons hidup 2026-08-07, karena
+   * OpenAPI tidak mendeklarasikannya.
+   */
+  programVersionCurriculum: (programVersionId: number): EndpointSpec => ({
+    path: `${V1}/program_version/${programVersionId}/curriculum`,
+    envelope: false,
+    auth: true,
+  }),
+
+  questionList: (): EndpointSpec => ({
+    path: `${V1}/question/list`,
+    envelope: true,
+    auth: true,
+  }),
+
+  /**
+   * Detail soal beserta seluruh versinya. `question_id` lewat query, bukan path.
+   *
+   * ⚠️ Respons ini **memuat kunci jawaban** (`options[].is_correct`). Ia hanya
+   * boleh dikonsumsi dari `src/app/(app)/manage/**`; halaman learner memakai
+   * `quizAttemptStart()`, yang memang tidak pernah mengirimkannya (C3).
+   */
+  questionDetail: (): EndpointSpec => ({
+    path: `${V1}/question`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /** `201` dengan soal + versi pertamanya, tanpa amplop. */
+  questionCreate: (): EndpointSpec => ({
+    path: `${V1}/question`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /** `201`, bentuk sama dengan `questionCreate`. */
+  questionVersionCreate: (): EndpointSpec => ({
+    path: `${V1}/question/version`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * `200` dengan `{question_id, question_version_id, published_at}`.
+   * Menerbitkan versi yang sudah terbit dibalas `409` — ADR-003. Pesannya
+   * ditampilkan apa adanya; tidak ada pemeriksaan tandingan di klien.
+   */
+  questionPublish: (): EndpointSpec => ({
+    path: `${V1}/question/publish`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizList: (): EndpointSpec => ({
+    path: `${V1}/quiz/list`,
+    envelope: true,
+    auth: true,
+  }),
+
+  /** `quiz_id` lewat query. Respons memuat versi beserta itemnya, tanpa amplop. */
+  quizDetail: (): EndpointSpec => ({
+    path: `${V1}/quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizCreate: (): EndpointSpec => ({
+    path: `${V1}/quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Membuat versi baru. **Badan permintaannya kosong** dan `quiz_id` dikirim
+   * lewat query — bentuk yang mudah salah tulis, jadi path-nya dibangun di sini
+   * alih-alih diserahkan ke pemanggil.
+   */
+  quizVersionCreate: (quizId: number): EndpointSpec => ({
+    path: `${V1}/quiz/version?quiz_id=${quizId}`,
+    envelope: false,
+    auth: true,
+  }),
+
+  quizItemAdd: (): EndpointSpec => ({
+    path: `${V1}/quiz/item`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Menerbitkan versi kuis. Ditolak `422` bila salah satu soalnya belum terbit
+   * (ADR-003) — pesannya menyebut berapa soal dan apa yang harus dilakukan.
+   */
+  quizPublish: (): EndpointSpec => ({
+    path: `${V1}/quiz/publish`,
+    envelope: false,
+    auth: true,
+  }),
+
   // Sengaja tanpa autentikasi (F-05) — respons diminimalkan di backend (M11).
   certificateVerify: (): EndpointSpec => ({
     path: `${V1}/certificate/verify`,

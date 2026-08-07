@@ -10,7 +10,7 @@ import { useState } from "react";
  * yang diterima komponen ini tidak memuat token sama sekali — token hanya ada
  * di cookie `httpOnly` yang tidak dapat dibaca JavaScript (H12).
  */
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next }: { next: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -32,7 +32,7 @@ export function LoginForm({ next }: { next: string }) {
         }),
       });
 
-      const body = (await response.json()) as { error?: string };
+      const body = (await response.json()) as { error?: string; redirectTo?: string };
 
       if (!response.ok) {
         // Pesan penolakan backend ditampilkan apa adanya.
@@ -40,7 +40,10 @@ export function LoginForm({ next }: { next: string }) {
         return;
       }
 
-      router.replace(next);
+      // `next` menang bila ada: pengguna memang sedang menuju suatu tempat
+      // sebelum diminta masuk. Tanpa itu, tujuannya mengikuti peran — admin
+      // yang mendarat di daftar kelas kosong akan mengira sistemnya rusak.
+      router.replace(next ?? body.redirectTo ?? "/classes");
       // Cookie sesi baru saja berubah; tanpa refresh, Server Component masih
       // dirender memakai hasil render sebelumnya yang belum punya sesi.
       router.refresh();
