@@ -21,9 +21,7 @@ hanya mengonsumsi API-nya
 | Learner | `learner04@example.com` | `dev123`   |
 | Learner | `learner05@example.com` | `dev123`   |
 
-URL ter-deploy: `<ISI>`
-
-Akun ini memang sengaja dipublikasikan agar penilai dapat masuk tanpa bertanya.
+URL ter-deploy: `https://superstaff-assessment-fe-production.up.railway.app/`
 
 ---
 
