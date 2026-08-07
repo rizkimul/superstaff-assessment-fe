@@ -1,12 +1,7 @@
 # Prototipe Frontend LMS
 
-Prototipe frontend untuk assessment kenaikan jabatan ke Sr. Back-End Developer.
-
 Backend berada di repo terpisah (`assessment`) dan sudah ter-deploy; repo ini
-hanya mengonsumsi API-nya. Penilaian utama ada di sisi backend — frontend ini
-menjawab kriteria **Breadth/Leadership**: membuktikan alurnya benar-benar
-terintegrasi ujung ke ujung, dan bahwa aturan-aturan yang ditulis di audit
-backend memang ditegakkan server.
+hanya mengonsumsi API-nya
 
 **Utamakan alur dan integrasi, bukan tampilan.** Antarmukanya sengaja polos.
 
@@ -18,9 +13,9 @@ backend memang ditegakkan server.
 > siapa pun yang sungguhan — dengan kata sandi sekali pakai yang diganti setelah
 > penilaian selesai.
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Learner | `<ISI>` | `<ISI>` |
+| Peran   | Email   | Kata sandi |
+| ------- | ------- | ---------- |
+| Learner | `<ISI>` | `<ISI>`    |
 
 URL ter-deploy: `<ISI>`
 
@@ -36,16 +31,16 @@ ditegakkan **server**, bukan oleh tampilan.
 **1. Masuk** → otomatis diarahkan ke daftar kelas.
 
 **2. Buktikan token tidak dapat dicuri (H12).**
-Buka DevTools → *Application*:
+Buka DevTools → _Application_:
 
-- *Cookies* → ada `session`, bertanda **HttpOnly** dan **Secure**
-- *Local Storage* dan *Session Storage* → **kosong**
+- _Cookies_ → ada `session`, bertanda **HttpOnly** dan **Secure**
+- _Local Storage_ dan _Session Storage_ → **kosong**
 
 Lalu jalankan di Console:
 
 ```js
-document.cookie          // cookie sesi tidak muncul
-localStorage.length      // 0
+document.cookie; // cookie sesi tidak muncul
+localStorage.length; // 0
 ```
 
 Token tidak pernah sampai ke browser. Pada frontend lama, satu celah XSS berarti
@@ -55,7 +50,7 @@ pengambilalihan akun; di sini tidak ada yang bisa dibaca JavaScript.
 Konten yang prasyaratnya belum terpenuhi tampil **tergembok** beserta daftar
 prasyaratnya, dan tidak punya tautan sama sekali.
 
-**4. Kerjakan kuis yang terbuka** → tekan *Mulai kuis*.
+**4. Kerjakan kuis yang terbuka** → tekan _Mulai kuis_.
 Hitung mundur berasal dari `expires_at` milik server, bukan dari jam browser.
 
 **5. Buktikan batas waktu ditegakkan server (H5).**
@@ -65,7 +60,7 @@ tetap tekan **Kirim jawaban**. Tombolnya sengaja tidak dinonaktifkan.
 Backend menolak, dan pesannya ditampilkan apa adanya. Pada sistem lama, batas
 waktu hanya ditegakkan di klien sehingga bisa dimatikan lewat devtools.
 
-**6. Buka *Lihat nilai akhir & sertifikat*** → skor beserta **rincian per
+**6. Buka _Lihat nilai akhir & sertifikat_** → skor beserta **rincian per
 komponen** dari `breakdown`, bukan hanya angka akhir. Itu yang membuat nilai
 dapat ditelusuri dan disengketakan.
 
@@ -89,13 +84,13 @@ Responsnya sengaja diminimalkan: tanpa `enrollment_id`, `final_score`,
 
 ## Alur yang tercakup
 
-| Task | Halaman | Endpoint |
-|---|---|---|
-| F-01 | `/login` | `POST /auth/login`, `GET /auth/me`, `POST /auth/refresh_token` |
-| F-02 | `/classes`, `/classes/[id]` | `GET /enrollment/mine`, `GET /enrollment/{id}/curriculum`, `GET /content_item/{id}/lock_status` |
-| F-03 | `/classes/[id]/quiz/[contentId]` | `POST /quiz_attempt/start`, `POST /quiz_attempt/submit` |
-| F-04 | `/classes/[id]/grade` | `GET /final_grade`, `POST /certificate/claim` |
-| F-05 | `/verify` | `GET /certificate/verify` (tanpa autentikasi) |
+| Task | Halaman                          | Endpoint                                                                                        |
+| ---- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| F-01 | `/login`                         | `POST /auth/login`, `GET /auth/me`, `POST /auth/refresh_token`                                  |
+| F-02 | `/classes`, `/classes/[id]`      | `GET /enrollment/mine`, `GET /enrollment/{id}/curriculum`, `GET /content_item/{id}/lock_status` |
+| F-03 | `/classes/[id]/quiz/[contentId]` | `POST /quiz_attempt/start`, `POST /quiz_attempt/submit`                                         |
+| F-04 | `/classes/[id]/grade`            | `GET /final_grade`, `POST /certificate/claim`                                                   |
+| F-05 | `/verify`                        | `GET /certificate/verify` (tanpa autentikasi)                                                   |
 
 Seluruh alur dapat ditelusuri dari daftar kelas **tanpa satu pun id diketik
 manual** — itu sebabnya endpoint T-61 dan T-62 dibuat di backend.
@@ -113,8 +108,8 @@ npm run dev
 
 Satu variabel environment yang perlu diisi, di `.env.local`:
 
-| Variabel | Isi |
-|---|---|
+| Variabel       | Isi                                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------------- |
 | `API_BASE_URL` | URL backend, **tanpa** `/api/v1` di ujungnya — prefiks itu sudah ada di `src/lib/api/endpoints.ts` |
 
 **Tidak ada variabel `NEXT_PUBLIC_*`**, dan itu disengaja. Hanya variabel
@@ -141,14 +136,14 @@ konfigurasi tambahan yang wajib.
 **Variabel environment yang harus didaftarkan di dashboard Railway** — berkas
 `.env*` ada di `.gitignore` dan **tidak** ikut ter-deploy:
 
-| Variabel | Wajib | Keterangan |
-|---|---|---|
-| `API_BASE_URL` | Ya | Tanpa ini, setiap halaman gagal dengan pesan dari `src/lib/api/client.ts` |
-| `SERVER_ACTIONS_ALLOWED_ORIGINS` | Hanya bila perlu | Lihat di bawah |
+| Variabel                         | Wajib            | Keterangan                                                                |
+| -------------------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `API_BASE_URL`                   | Ya               | Tanpa ini, setiap halaman gagal dengan pesan dari `src/lib/api/client.ts` |
+| `SERVER_ACTIONS_ALLOWED_ORIGINS` | Hanya bila perlu | Lihat di bawah                                                            |
 
 ### Bila kuis dan klaim sertifikat gagal, tapi halaman lain normal
 
-Gejala khas di belakang proxy: *"Invalid Server Actions request"*. Next
+Gejala khas di belakang proxy: _"Invalid Server Actions request"_. Next
 membandingkan header `Origin` dengan `Host` sebagai perlindungan CSRF untuk
 Server Action, dan proxy dapat membuat keduanya berbeda.
 
