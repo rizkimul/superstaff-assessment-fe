@@ -2,26 +2,28 @@ import { redirect } from "next/navigation";
 
 import { loadApi, reauthPath } from "@/lib/api/result";
 import { currentUser } from "@/lib/api/server";
-import { canAuthor, canManageGradingScheme, roleHome, roleLabel } from "@/lib/auth/roles";
+import { canReachAuthoring, canManageGradingScheme, roleHome, roleLabel } from "@/lib/auth/roles";
 import { ROUTES } from "@/lib/routes";
 
 /**
  * Kerangka penyusun.
  *
- * Belum ada alur yang dapat diklik di sini, dan itu bukan kelalaian: F-13
- * (penyusunan kuis) dan F-14 (skema penilaian) terblokir T-63, T-64, dan T-65 —
- * backend belum punya satu pun endpoint daftar di skema baru, sehingga setiap
- * alur penyusun akan menuntut id diketik manual. Itu persis yang T-61 dan T-62
- * hapus untuk learner.
+ * Belum ada alur yang dapat diklik di sini, dan itu bukan kelalaian —
+ * antarmukanya (F-13, F-14) memang belum dibangun. Halaman ini menyatakan
+ * keadaan itu alih-alih menyembunyikannya; halaman kosong tanpa sebab akan
+ * terbaca sebagai rusak.
  *
- * Halaman ini menyatakan keadaan itu alih-alih menyembunyikannya. Halaman
- * kosong tanpa sebab akan terbaca sebagai rusak.
+ * Hanya Admin yang mencapai halaman ini. Instruktur memegang `QUIZ_WRITE` dan
+ * `CONTENT_ITEM_WRITE`, tetapi titik masuk rantai penyusunan adalah
+ * `GET /program_version` yang digerbangi `CATALOG_PROGRAM_READ` — milik Admin
+ * saja. Lihat `canReachAuthoring()`.
  */
 
 type AuthoringFlow = {
   title: string;
   detail: string;
-  blockedBy: string;
+  /** Apa yang sebenarnya ditunggu — ditulis sesuai keadaan, bukan asumsi. */
+  waitingOn: string;
   adminOnly: boolean;
 };
 
@@ -30,14 +32,14 @@ const FLOWS: AuthoringFlow[] = [
     title: "Bank soal & penyusunan kuis",
     detail:
       "Telusuri bank soal, buat soal dan versinya, terbitkan, susun kuis, lalu pasang ke content item.",
-    blockedBy: "T-63, T-64, T-65 — tidak ada endpoint daftar untuk soal maupun kuis",
+    waitingOn: "F-13 di repo ini — endpointnya sudah tersedia sejak 2026-08-07",
     adminOnly: false,
   },
   {
     title: "Skema penilaian & komponennya",
     detail:
       "Atur skema penilaian sebuah program version beserta bobot tiap komponennya.",
-    blockedBy: "T-63, T-64 — `program_version_id` tidak pernah dikembalikan endpoint mana pun",
+    waitingOn: "F-14 di repo ini — endpointnya sudah tersedia sejak 2026-08-07",
     adminOnly: true,
   },
 ];
@@ -71,7 +73,7 @@ export default async function ManagePage({
   // Pengalihan berdasarkan jawaban backend, bukan berdasarkan tebakan klien.
   // Learner yang membuka halaman ini dikembalikan ke daftar kelasnya, bukan
   // dilayani halaman kosong.
-  if (!canAuthor(user.uslo)) redirect(roleHome(user.uslo));
+  if (!canReachAuthoring(user.uslo)) redirect(roleHome(user.uslo));
 
   const visibleFlows = FLOWS.filter(
     (flow) => !flow.adminOnly || canManageGradingScheme(user.uslo),
@@ -97,7 +99,7 @@ export default async function ManagePage({
               </span>
             </div>
             <p className="mt-2 text-sm text-slate-600">{flow.detail}</p>
-            <p className="mt-2 text-xs text-slate-500">Menunggu backend: {flow.blockedBy}</p>
+            <p className="mt-2 text-xs text-slate-500">Menunggu: {flow.waitingOn}</p>
           </li>
         ))}
       </ul>
@@ -110,9 +112,10 @@ export default async function ManagePage({
       ) : null}
 
       <p className="text-xs text-slate-500">
-        Alur penyusun menuntut penelusuran dari daftar, bukan id yang diketik. Selama endpoint
-        daftarnya belum ada, membangunnya berarti meminta penyusun mengetik id manual — hal yang
-        justru dihapus untuk learner lewat T-61 dan T-62.
+        Endpoint daftarnya (<code>/program_version</code>, <code>/question/list</code>,{" "}
+        <code>/quiz/list</code>) sudah tersedia, sehingga alur penyusun nantinya dapat
+        ditelusuri tanpa satu pun id diketik manual — aturan yang sama dengan alur learner.
+        Yang belum ada adalah antarmukanya.
       </p>
     </div>
   );

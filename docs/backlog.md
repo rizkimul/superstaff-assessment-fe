@@ -1,6 +1,6 @@
 # Backlog Prototipe Frontend
 
-Total 15 task, ± 28 jam. F-01…F-06 dikerjakan berurutan; F-07…F-11 lahir dari
+Total 16 task, ± 29 jam. F-01…F-06 dikerjakan berurutan; F-07…F-11 lahir dari
 refaktor backend 2026-08-07; F-12…F-15 menambahkan alur penyusun. Ketiganya
 tercatat di bagian terpisah di bawah.
 
@@ -267,30 +267,35 @@ penyusunan (T-18 sidecar konten, T-20 bank soal & kuis, T-22 skema penilaian)
 yang belum tersentuh antarmuka apa pun — hari ini hanya terbukti lewat skrip
 seed dan tes, bukan lewat alur yang dapat dijalankan orang.
 
-**Ketiganya diblokir T-63, T-64, dan T-65 di backlog backend.** Tidak ada satu
-pun endpoint daftar di skema baru: `GET /question` butuh `question_id`,
-`GET /quiz` butuh `quiz_id`, `GET /grading_scheme` butuh `program_version_id`,
-`GET /content_sidecar` butuh `content_item_id` — dan tak satu pun id itu pernah
-dikembalikan endpoint lain. `program_version_id` bahkan hanya muncul sebagai
-keluaran pada endpoint yang mensyaratkannya sebagai masukan, jadi lingkarannya
-tertutup rapat.
+**Blokirnya sudah hilang.** Ketiga task backend yang dibutuhkan — T-63 daftar
+program version, T-64 kurikulum sebuah program version, T-65 daftar bank soal &
+kuis — selesai 2026-08-07. Kontraknya sudah disalin ke
+`docs/api-contract.md` bagian *Alur penyusun*.
 
-Sesuai CLAUDE.md, endpoint yang tidak menyediakan kebutuhan adalah task backend,
-bukan sesuatu yang diakali di klien. Mengerjakannya sekarang berarti meminta
-penyusun mengetik id secara manual — persis yang T-61 dan T-62 hapus untuk
-learner, dan bertentangan dengan klaim di README repo ini.
+Semula ketiganya diblokir karena skema baru tidak punya satu pun endpoint
+daftar: `GET /question` butuh `question_id`, `GET /quiz` butuh `quiz_id`,
+`GET /grading_scheme` butuh `program_version_id`, `GET /content_sidecar` butuh
+`content_item_id` — dan tak satu pun id itu pernah dikembalikan endpoint lain.
+Sesuai CLAUDE.md itu ditutup dari sisi backend, bukan diakali dengan meminta
+penyusun mengetik id.
 
-Satu hal yang **tidak** diblokir: gerbang izinnya tidak seragam, dan itu
-menentukan bentuk navigasinya. `QUIZ_WRITE` dan `CONTENT_ITEM_WRITE` dimiliki
-Instruktur maupun Admin; `GRADING_SCHEME_MANAGE` hanya Admin. Satu menu untuk
-keduanya akan membuat Instruktur menabrak `403`.
+**Keputusan 2026-08-07 — alur penyusun admin-only.**
+`GET /api/v1/program_version` digerbangi `CATALOG_PROGRAM_READ`, yang hanya
+dimiliki `Role.ADMIN`. Instruktur memegang `QUIZ_WRITE` dan `CONTENT_ITEM_WRITE`
+— ia boleh menulis — tetapi tanpa izin itu ia tidak dapat menemukan satu pun
+`program_version_id`, sehingga `content_item_id` pun tak terjangkau olehnya.
+Rantai penyusunan karenanya hanya dapat dijalankan Admin. Diterima sebagai
+batasan prototipe: menu penyusun ditampilkan bagi Admin saja, Instruktur
+diperlakukan sebagai peran tanpa tujuan di sini, dan keduanya ditulis terbuka
+alih-alih ditutupi.
 
-| Task | Isi | Prioritas | Jam | Diblokir |
+| Task | Isi | Prioritas | Jam | Prasyarat |
 |---|---|---|---|---|
 | F-12 | Kerangka & navigasi sadar peran | Tinggi | 2 | — |
-| F-13 | Penyusunan kuis: bank soal → kuis → pasang ke konten | Tinggi | 4 | T-63, T-64, T-65 |
-| F-14 | Skema penilaian & komponennya (admin saja) | Sedang | 2,5 | T-63, T-64 |
+| F-13 | Penyusunan kuis: bank soal → kuis → pasang ke konten | Tinggi | 4 | T-63, T-64, T-65 ✅ |
+| F-14 | Skema penilaian & komponennya (admin saja) | Sedang | 2,5 | T-63, T-64 ✅ |
 | F-15 | Lewati refresh proaktif pada jalur keluar | Rendah | 0,5 | — |
+| F-16 | Koreksi navigasi peran menjadi admin-only | Sedang | 1 | F-12 |
 
 ---
 
@@ -310,16 +315,22 @@ keduanya akan membuat Instruktur menabrak `403`.
   penjaganya, dan itu tidak berubah. Yang diselesaikan di sini murni kejelasan:
   admin yang mendarat di daftar kelas kosong akan menyimpulkan sistemnya rusak.
   `ROLE_NONE` sudah punya nama di `types.ts` sejak F-08 justru untuk keadaan ini.
+- **Catatan 2026-08-07:** Kriteria di atas ditulis sebelum diketahui bahwa
+  `CATALOG_PROGRAM_READ` hanya milik Admin. Task ini **sudah selesai** dan tidak
+  ditulis ulang; koreksinya ada di F-16.
 - **Prioritas:** Tinggi · **Estimasi:** 2 jam
 - **Status:** Belum mulai
 
 ## F-13 — Penyusunan kuis: bank soal → kuis → pasang ke konten
 
 - **Deskripsi:** Alur penyusun dari ujung ke ujung: telusuri bank soal
-  (`GET /question/list`, T-65), buat soal dan versinya, terbitkan, susun kuis
+  (`GET /api/v1/question/list`), buat soal dan versinya, terbitkan, susun kuis
   beserta itemnya, terbitkan, lalu pasang ke sebuah content item lewat
-  `POST /content_quiz`. Content item dipilih dari pohon kurikulum penyusun
-  (T-64), bukan diketik.
+  `POST /content_quiz`. Content item dipilih dari
+  `GET /api/v1/program_version/{id}/curriculum`, dan program version-nya dari
+  `GET /api/v1/program_version` — keduanya bukan diketik.
+  `quiz_version_id` untuk pemasangan diambil dari `latest_published_version_id`
+  pada `GET /api/v1/quiz/list`, sehingga tidak perlu memanggil detail tiap kuis.
 - **Kriteria terima:** Seluruh alur dapat ditelusuri tanpa satu pun id diketik
   manual; aturan backend ditampilkan apa adanya saat menolak — versi terbit tidak
   dapat disunting, dan kuis tidak dapat terbit bila memuat soal draft (ADR-003);
@@ -331,7 +342,7 @@ keduanya akan membuat Instruktur menabrak `403`.
   sebuah kuis dinilai atau tidak ditentukan prefiks judulnya; sekarang ditentukan
   baris `grading_components` yang menunjuknya. Perbedaan itu hanya terlihat bila
   ada yang benar-benar menyusunnya.
-- **Diblokir:** T-63, T-64, T-65
+- **Prasyarat:** T-63, T-64, T-65 — **selesai 2026-08-07**
 - **Prioritas:** Tinggi · **Estimasi:** 4 jam
 - **Status:** Belum mulai
 
@@ -351,7 +362,7 @@ keduanya akan membuat Instruktur menabrak `403`.
   `/final_grade` selalu 404 — halaman nilai F-04 tidak akan pernah punya isi.
   Menjumlahkan bobot di klien akan menciptakan sumber kebenaran kedua pada angka
   yang justru harus dapat disengketakan.
-- **Diblokir:** T-63, T-64
+- **Prasyarat:** T-63, T-64 — **selesai 2026-08-07**
 - **Prioritas:** Sedang · **Estimasi:** 2.5 jam
 - **Status:** Belum mulai
 
@@ -370,4 +381,30 @@ keduanya akan membuat Instruktur menabrak `403`.
   token sama sekali, jadi refresh pada path itu murni merugikan. Melewatinya
   menutup jendelanya tanpa perlu mengoper refresh token lewat header internal.
 - **Prioritas:** Rendah · **Estimasi:** 0.5 jam
+- **Status:** Belum mulai
+
+## F-16 — Koreksi navigasi peran menjadi admin-only
+
+- **Deskripsi:** `canAuthor()` di `src/lib/auth/roles.ts` mengembalikan `true`
+  untuk Instruktur, sehingga Instruktur mendarat di `/manage` dan melihat alur
+  penyusunan kuis tercantum di sana. Ubah menjadi Admin saja, dan arahkan
+  Instruktur ke `/account` dengan penjelasan. Sekalian perbarui teks di
+  `src/app/(app)/manage/page.tsx` yang masih menyebut T-63, T-64, dan T-65
+  sebagai penghambat — ketiganya selesai 2026-08-07, dan yang ditunggu sekarang
+  adalah F-13 dan F-14 di repo ini sendiri.
+- **Kriteria terima:** Instruktur tidak lagi mendarat di `/manage`; halaman yang
+  ia terima menyebutkan alasannya, yaitu izin `CATALOG_PROGRAM_READ` yang tidak
+  dimilikinya; `/manage` tidak lagi menyebut task backend yang sudah selesai;
+  Admin, Learner, dan `uslo: 0` tidak berubah perilakunya.
+- **Kenapa:** F-12 ditulis dengan asumsi bahwa `QUIZ_WRITE` dan
+  `CONTENT_ITEM_WRITE` cukup untuk menyusun — keduanya memang dimiliki
+  Instruktur. Yang belum terlihat saat itu: titik masuk rantai penyusunan adalah
+  `GET /api/v1/program_version`, yang digerbangi `CATALOG_PROGRAM_READ` dan hanya
+  dimiliki Admin. Tanpa `program_version_id`, Instruktur juga tidak dapat
+  mencapai `/program_version/{id}/curriculum` untuk menemukan `content_item_id`.
+  Ia boleh menulis, tetapi tidak dapat menemukan apa pun untuk ditulisi.
+  Menu yang tampak dapat diklik lalu berujung `403` lebih membingungkan daripada
+  halaman yang menjelaskan keadaannya.
+- **Prasyarat:** F-12 — selesai
+- **Prioritas:** Sedang · **Estimasi:** 1 jam
 - **Status:** Belum mulai

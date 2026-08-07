@@ -3,16 +3,32 @@ import { redirect } from "next/navigation";
 
 import { loadApi, reauthPath } from "@/lib/api/result";
 import { currentUser } from "@/lib/api/server";
-import { ROLE_LEARNER, ROLE_NONE, canAuthor, roleHome, roleLabel } from "@/lib/auth/roles";
+import {
+  ROLE_INSTRUCTOR,
+  ROLE_LEARNER,
+  ROLE_NONE,
+  canReachAuthoring,
+  roleHome,
+  roleLabel,
+} from "@/lib/auth/roles";
 import { ROUTES } from "@/lib/routes";
 
 /**
  * Halaman untuk peran yang tidak punya halaman awal di prototipe ini.
  *
- * Dua kelompok berakhir di sini: akun tanpa peran (`uslo: 0`), dan peran yang
- * izinnya tidak disebut backlog (Moderator, Affiliator). Menebak salah satu
- * sisi untuk kelompok kedua akan menghasilkan halaman yang setiap isinya
- * ditolak backend — keterangan lebih berguna.
+ * Tiga kelompok berakhir di sini, dan sebabnya berbeda-beda — jadi
+ * penjelasannya juga berbeda, bukan satu teks umum:
+ *
+ * 1. `uslo: 0` — tidak punya baris `user_roles`; setiap endpoint menolak.
+ * 2. **Instruktur** — izinnya justru terdokumentasi. Ia memegang `QUIZ_WRITE`
+ *    dan `CONTENT_ITEM_WRITE`, tetapi tanpa `CATALOG_PROGRAM_READ` ia tidak
+ *    dapat menemukan `program_version_id`, sehingga rantai penyusunan tak
+ *    terjangkau olehnya (F-16).
+ * 3. Moderator dan Affiliator — izinnya tidak disebut dokumentasi backend,
+ *    jadi tidak ditebak.
+ *
+ * Menyamakan ketiganya membuang informasi yang justru paling berguna bagi yang
+ * membacanya — pola yang sama dengan `source_kind` di F-11 dan `revoked` di F-09.
  */
 export default async function AccountPage({
   searchParams,
@@ -41,7 +57,7 @@ export default async function AccountPage({
   const user = result.value;
 
   // Peran yang punya rumah tidak perlu berhenti di sini.
-  if (user.uslo === ROLE_LEARNER || canAuthor(user.uslo)) redirect(roleHome(user.uslo));
+  if (user.uslo === ROLE_LEARNER || canReachAuthoring(user.uslo)) redirect(roleHome(user.uslo));
 
   return (
     <div className="space-y-6">
@@ -70,6 +86,21 @@ export default async function AccountPage({
               berhasil — yang kurang adalah datanya, bukan kredensialnya. Hubungi admin untuk
               menambahkan perannya.
             </p>
+          ) : user.uslo === ROLE_INSTRUCTOR ? (
+            <div className="space-y-2">
+              <p>
+                Peran Instruktur memegang <code>QUIZ_WRITE</code> dan{" "}
+                <code>CONTENT_ITEM_WRITE</code> — Anda boleh menyusun. Yang tidak dimiliki peran
+                ini adalah <code>CATALOG_PROGRAM_READ</code>, izin untuk membaca daftar program
+                version.
+              </p>
+              <p>
+                Tanpa itu, <code>program_version_id</code> tidak dapat ditemukan, dan tanpa
+                nomor itu <code>content_item_id</code> pun tak terjangkau. Boleh menulis, tetapi
+                tidak ada yang dapat ditemukan untuk ditulisi — jadi halaman penyusun akan
+                berisi tautan yang seluruhnya berujung <code>403</code>.
+              </p>
+            </div>
           ) : (
             <p>
               Prototipe ini mencakup alur learner dan kerangka penyusun. Peran{" "}

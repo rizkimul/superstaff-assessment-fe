@@ -35,14 +35,35 @@ export function roleLabel(uslo: number): string {
 }
 
 /**
- * `QUIZ_WRITE` dan `CONTENT_ITEM_WRITE` dimiliki Instruktur maupun Admin.
- * Moderator dan Affiliator tidak disebut di backlog, jadi tidak ditebak.
+ * Dapatkah peran ini **mencapai** alur penyusunan — bukan bolehkah ia menulis.
+ *
+ * Bedanya halus dan justru itu sebabnya ada di nama. Instruktur memang memegang
+ * `QUIZ_WRITE` dan `CONTENT_ITEM_WRITE`; ia boleh menulis. Yang tidak dimilikinya
+ * adalah `CATALOG_PROGRAM_READ`, sehingga ia tidak dapat menemukan satu pun
+ * `program_version_id` — dan tanpa itu, `content_item_id` pun tak terjangkau.
+ * Ia boleh menulis, tetapi tidak dapat menemukan apa pun untuk ditulisi.
+ *
+ * Dikonfirmasi terhadap backend 2026-08-07: `GET /program_version`,
+ * `GET /question/list`, dan `GET /quiz/list` membalas `403 Access Denied` untuk
+ * peran non-Admin.
+ *
+ * Nama sebelumnya `canAuthor()` — diganti karena mengembalikan `false` untuk
+ * Instruktur di bawah nama itu akan menanamkan kekeliruan: pembaca berikutnya
+ * menyimpulkan Instruktur tidak boleh menyusun.
  */
-export function canAuthor(uslo: number): boolean {
-  return uslo === ROLE_ADMIN || uslo === ROLE_INSTRUCTOR;
+export function canReachAuthoring(uslo: number): boolean {
+  return uslo === ROLE_ADMIN;
 }
 
-/** `GRADING_SCHEME_MANAGE` hanya milik Admin — Instruktur akan menabrak 403. */
+/**
+ * `GRADING_SCHEME_MANAGE` hanya milik Admin.
+ *
+ * Setelah F-16, hanya Admin yang mencapai `/manage` sama sekali, sehingga
+ * penyaring ini praktis selalu bernilai `true` di sana. Dipertahankan karena ia
+ * mengkodekan fakta izin yang tetap berlaku: bila suatu saat Instruktur
+ * memperoleh `CATALOG_PROGRAM_READ`, penyaringnya langsung bekerja tanpa ada
+ * yang perlu ingat menambahkannya kembali.
+ */
 export function canManageGradingScheme(uslo: number): boolean {
   return uslo === ROLE_ADMIN;
 }
@@ -56,7 +77,10 @@ export function canManageGradingScheme(uslo: number): boolean {
  */
 export function roleHome(uslo: number): string {
   if (uslo === ROLE_LEARNER) return ROUTES.classes;
-  if (canAuthor(uslo)) return ROUTES.manage;
+  if (canReachAuthoring(uslo)) return ROUTES.manage;
 
+  // Termasuk Instruktur sejak F-16: ia boleh menulis tetapi tidak dapat
+  // menemukan apa pun untuk ditulisi, jadi `/manage` hanya akan berisi tautan
+  // yang berujung 403. Halaman yang menjelaskan lebih berguna.
   return ROUTES.account;
 }

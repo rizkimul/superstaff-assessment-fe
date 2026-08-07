@@ -8,6 +8,9 @@ kode backend, jadi berkas inilah acuan tunggalnya.
 `users`+`user_roles`+`user_sessions`. Bagian [Autentikasi](#autentikasi) ditulis
 ulang; sisanya tidak berubah.
 
+**Diperbarui 2026-08-07 (sinkronisasi T-63/T-64/T-65)** dengan empat
+endpoint daftar untuk penyusun. Lihat [Alur penyusun](#alur-penyusun-skema-baru--t-63-t-64-t-65).
+
 Base URL: dari environment (`API_BASE_URL`). Swagger backend: `/docs`.
 
 ---
@@ -41,6 +44,10 @@ Varian paginasi menambahkan `page`, `size`, `pageSize`, `totalRow`, `totalPage`.
 | `POST /api/v1/auth/refresh_token` | ✅ ada — **terverifikasi F-08** |
 | `POST /api/v1/auth/logout` | ❌ tidak — `204` tanpa badan |
 | `GET /api/v1/content_sidecar` | ❌ tidak (galat `404` justru beramplop) |
+| `GET /api/v1/program_version` | ✅ ada (paginasi) |
+| `GET /api/v1/program_version/{id}/curriculum` | ❌ tidak |
+| `GET /api/v1/question/list` | ✅ ada (paginasi) |
+| `GET /api/v1/quiz/list` | ✅ ada (paginasi) |
 
 Jangan menormalkan perbedaan ini dengan menebak. Buat klien API-nya menerima
 penanda eksplisit per endpoint.
@@ -325,6 +332,118 @@ Respons sengaja diminimalkan (M11): tidak memuat `enrollment_id`, `final_score`,
 
 ---
 
+---
+
+## Alur penyusun (skema baru) — T-63, T-64, T-65
+
+> **Ditambahkan 2026-08-07.** Empat endpoint daftar yang menutup celah navigasi
+> penyusun: sebelum ini `program_version_id`, `content_item_id`, `question_id`,
+> dan `quiz_id` tidak pernah dikembalikan endpoint mana pun, sehingga permukaan
+> penyusunan hanya dapat dipakai oleh yang sudah mengetahui id-nya. Kelas
+> masalah yang sama dengan yang T-61/T-62 tutup untuk learner.
+
+**Belum satu pun dikonsumsi repo ini** — F-12 sampai F-14 belum dikerjakan.
+Bagian ini dicatat sekarang karena berkas ini adalah cerminan kontrak, bukan
+daftar endpoint yang kebetulan dipanggil hari ini.
+
+### ⚠️ Rantai penyusunan efektif admin-only
+
+`GET /api/v1/program_version` digerbangi `CATALOG_PROGRAM_READ`, dan izin itu
+**hanya dimiliki `Role.ADMIN`**. `Role.INSTRUCTOR` memegang `QUIZ_WRITE` dan
+`CONTENT_ITEM_WRITE` — ia boleh menulis — tetapi tanpa `CATALOG_PROGRAM_READ` ia
+tidak dapat menemukan satu pun `program_version_id`, dan karenanya tidak dapat
+mencapai `/program_version/{id}/curriculum` untuk menemukan `content_item_id`.
+
+Konsekuensinya: seluruh rantai penyusunan hanya dapat dijalankan Admin,
+meskipun izin menulisnya diberikan juga kepada Instruktur. **Diterima sebagai
+batasan prototipe** (keputusan 2026-08-07) — menu penyusun hanya ditampilkan
+bagi Admin, dan Instruktur diperlakukan sebagai peran tanpa tujuan di sini.
+Bukan sesuatu yang diakali di klien.
+
+### A. `GET /api/v1/program_version?program_id=5&page=1&pageSize=10`
+
+Izin `CATALOG_PROGRAM_READ` (Admin saja). Titik masuk seluruh rantai —
+`program_version_id` dibutuhkan `GET/POST /grading_scheme` dan endpoint B di
+bawah. `program_id` opsional sebagai penyaring.
+
+```jsonc
+// response (amplop paginasi)
+{ "data": [ { "program_version_id": 3, "program_id": 5,
+              "program_title": "Bootcamp Backend", "version_no": 2,
+              "status": "published", "module_count": 4 } ],
+  "page": 1, "size": 1, "pageSize": 10, "totalRow": 1, "totalPage": 1 }
+```
+
+Program yang terhapus (`deleted_at`) tidak muncul — pertanyaan yang dijawab
+endpoint ini adalah "apa yang bisa saya susun".
+
+### B. `GET /api/v1/program_version/{program_version_id}/curriculum`
+
+Izin `CONTENT_ITEM_READ`. Pohon yang sama dengan `/enrollment/{id}/curriculum`,
+tetapi dicapai lewat program version, bukan enrollment — penyusun tidak
+terdaftar di kelas mana pun. Tambahannya satu medan: `configured`.
+
+```jsonc
+// response 200 — TANPA amplop, array modul langsung
+[ { "module_id": 1, "title": "Modul 1", "position": 1,
+    "contents": [ { "content_item_id": 9, "kind": "quiz", "title": "Post Kuis 1",
+                    "position": 1, "is_graded": true, "configured": true } ] } ]
+```
+
+`configured` = ada-tidaknya baris sidecar untuk konten itu. `false` **bukan
+galat**: itulah keadaan seluruh 300 content item hasil seed T-27. Medan inilah
+yang membuat konten terkonfigurasi dapat dibedakan tanpa memanggil
+`/content_sidecar` satu per satu.
+
+**Program version berstatus `draft` dibalas `404`**, bukan `403`, bagi pemanggil
+tanpa `CONTENT_ITEM_WRITE` — `403` tetap membocorkan bahwa versi draft dengan id
+itu ada. `CONTENT_ITEM_READ` juga dimiliki Learner, jadi tanpa pembatasan ini
+setiap peserta didik dapat mengenumerasi kurikulum yang belum dirilis. Status
+`archived` tidak dibatasi: ia pernah terbit.
+
+`404` yang sama dipakai untuk program version yang memang tidak ada. Klien tidak
+dapat — dan tidak perlu — membedakan keduanya.
+
+### C. `GET /api/v1/question/list?page=1&pageSize=10`
+
+Izin `QUIZ_WRITE`. Terbaru dulu (`question_id` menurun).
+
+```jsonc
+// response (amplop paginasi)
+{ "data": [ { "question_id": 12, "status": "active", "version_count": 2,
+              "latest_published_version_id": 34,
+              "latest_published_version_no": 2,
+              "kind": "single_choice", "stem": "Apa itu JOIN?" } ],
+  "page": 1, "size": 1, "pageSize": 10, "totalRow": 1, "totalPage": 1 }
+```
+
+Empat medan terakhir **`null` bila soal belum punya versi terbit** — keadaan sah
+untuk soal yang masih disusun, bukan galat. `stem` dan `kind` berasal dari versi
+terbit terakhir, bukan dari soalnya: `questions` sendiri tidak menyimpan teks.
+
+Daftar ini **tidak** memuat `is_correct`. Kuncinya ada di `GET /api/v1/question`
+(detail satu soal), yang juga bergerbang `QUIZ_WRITE`. Bila nanti dirender di
+antarmuka penyusun, ia tidak boleh sampai ke halaman learner mana pun (C3/T-03).
+
+### D. `GET /api/v1/quiz/list?page=1&pageSize=10`
+
+Izin `QUIZ_WRITE`. Terbaru dulu (`quiz_id` menurun).
+
+```jsonc
+// response (amplop paginasi)
+{ "data": [ { "quiz_id": 7, "title": "Post Kuis SQL", "version_count": 3,
+              "latest_published_version_id": 19,
+              "latest_published_version_no": 3 } ],
+  "page": 1, "size": 1, "pageSize": 10, "totalRow": 1, "totalPage": 1 }
+```
+
+`latest_published_version_id` adalah nilai yang langsung dipakai
+`POST /api/v1/content_quiz` — itu sebabnya daftar ini membawanya. `null` bila
+kuis belum punya versi terbit. Versi berstatus `archived` **tidak** ditawarkan
+meski pernah terbit.
+
+---
+
 ## Yang belum diverifikasi
 
 Tandai di `docs/PROGRESS.md` bila ternyata berbeda saat integrasi:
@@ -337,6 +456,8 @@ Tandai di `docs/PROGRESS.md` bila ternyata berbeda saat integrasi:
   mengirim **entri berulang** dengan `question_version_id` sama. Bila backend
   tidak menggabungkannya, nilai salah dihitung **tanpa galat yang terlihat**
 - Bentuk `POST /auth/logout` (F-09) dan `GET /content_sidecar` (F-10)
+- Keempat endpoint penyusun (T-63/T-64/T-65) dibaca dari kode backend,
+  **belum** dari respons hidup — belum ada halaman yang memanggilnya
 
 **Ditutup 2026-08-07 (F-08):**
 

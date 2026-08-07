@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { loadApi } from "@/lib/api/result";
 import { currentUser } from "@/lib/api/server";
-import { ROLE_NONE, canAuthor, roleLabel } from "@/lib/auth/roles";
+import { ROLE_NONE, canReachAuthoring, roleLabel } from "@/lib/auth/roles";
 import { ROUTES } from "@/lib/routes";
 
 import { LogoutButton } from "./logout-button";
@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <Link href={ROUTES.classes} className="hover:underline">
                   Kelas saya
                 </Link>
-                {canAuthor(user.uslo) ? (
+                {canReachAuthoring(user.uslo) ? (
                   <Link href={ROUTES.manage} className="hover:underline">
                     Kelola
                   </Link>
