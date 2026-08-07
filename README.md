@@ -13,9 +13,13 @@ hanya mengonsumsi API-nya
 > siapa pun yang sungguhan — dengan kata sandi sekali pakai yang diganti setelah
 > penilaian selesai.
 
-| Peran   | Email   | Kata sandi |
-| ------- | ------- | ---------- |
-| Learner | `<ISI>` | `<ISI>`    |
+| Peran   | Email                   | Kata sandi |
+| ------- | ----------------------- | ---------- |
+| Learner | `learner01@example.com` | `dev123`   |
+| Learner | `learner02@example.com` | `dev123`   |
+| Learner | `learner03@example.com` | `dev123`   |
+| Learner | `learner04@example.com` | `dev123`   |
+| Learner | `learner05@example.com` | `dev123`   |
 
 URL ter-deploy: `<ISI>`
 
