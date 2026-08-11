@@ -234,6 +234,84 @@ export const endpoints = {
     auth: true,
   }),
 
+  /**
+   * Memasang versi kuis ke content item untuk **pertama kali**, beserta
+   * pengaturannya (batas waktu, ambang lulus, jatah percobaan).
+   *
+   * `409` bila konten sudah punya kuis — **terverifikasi F-13 tahap D**, dan
+   * pesannya menyebut jalur yang benar: *"Content item already has a quiz
+   * attached. Use PUT to swap versions."*
+   *
+   * Respons suksesnya **belum pernah teramati**: satu-satunya content item
+   * `kind: quiz` di data demo sudah terpasang. Lihat bagian E di
+   * `docs/api-contract.md`.
+   */
+  contentQuizAttach: (): EndpointSpec => ({
+    path: `${V1}/content_quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Menukar versi kuis yang terpasang. Hanya `{content_item_id, quiz_version_id}` —
+   * pengaturan lain dipertahankan backend, **diverifikasi F-13 tahap D** dengan
+   * menukar bolak-balik lalu membaca ulang `/content_sidecar`.
+   *
+   * Konsekuensinya: begitu terpasang, batas waktu dan ambang lulus tidak dapat
+   * diubah lewat jalur mana pun yang diketahui — `POST` menolak `409`, dan medan
+   * itu diabaikan di sini. Tercatat sebagai pertanyaan backend di
+   * `docs/PROGRESS.md`.
+   */
+  contentQuizSwap: (): EndpointSpec => ({
+    path: `${V1}/content_quiz`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Skema penilaian sebuah program version (F-14). Izin `GRADING_SCHEME_MANAGE`,
+   * Admin saja — **tidak** dimiliki Learner maupun Instruktur.
+   *
+   * Respons memuat `total_weight`, `remaining_weight`, dan `is_valid` yang sudah
+   * dihitung backend; itulah sumber ringkasan bobot di layar.
+   */
+  gradingScheme: (): EndpointSpec => ({
+    path: `${V1}/grading_scheme`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /** `409` bila program version sudah punya skema — terverifikasi F-14. */
+  gradingSchemeCreate: (): EndpointSpec => ({
+    path: `${V1}/grading_scheme`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /**
+   * Tambah komponen. Ditolak `409` bila content item sudah dinilai komponen
+   * lain, dan `422` bila kontennya tak menghasilkan skor (`lesson`) atau bobot
+   * totalnya melewati 100 — ketiganya terverifikasi F-14.
+   */
+  gradingComponentCreate: (): EndpointSpec => ({
+    path: `${V1}/grading_scheme/component`,
+    envelope: false,
+    auth: true,
+  }),
+
+  gradingComponentUpdate: (): EndpointSpec => ({
+    path: `${V1}/grading_scheme/component`,
+    envelope: false,
+    auth: true,
+  }),
+
+  /** `component_id` lewat query, bukan badan — bentuknya sendiri di antara tetangganya. */
+  gradingComponentDelete: (componentId: number): EndpointSpec => ({
+    path: `${V1}/grading_scheme/component?component_id=${componentId}`,
+    envelope: false,
+    auth: true,
+  }),
+
   // Sengaja tanpa autentikasi (F-05) — respons diminimalkan di backend (M11).
   certificateVerify: (): EndpointSpec => ({
     path: `${V1}/certificate/verify`,

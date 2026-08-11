@@ -48,6 +48,8 @@ Varian paginasi menambahkan `page`, `size`, `pageSize`, `totalRow`, `totalPage`.
 | `GET /api/v1/program_version/{id}/curriculum` | ❌ tidak |
 | `GET /api/v1/question/list` | ✅ ada (paginasi) |
 | `GET /api/v1/quiz/list` | ✅ ada (paginasi) |
+| `POST /api/v1/content_quiz`, `PUT /api/v1/content_quiz` | ❌ tidak |
+| `GET/POST /api/v1/grading_scheme`, `POST/PUT/DELETE /api/v1/grading_scheme/component` | ❌ tidak (galat tetap beramplop) |
 
 Jangan menormalkan perbedaan ini dengan menebak. Buat klien API-nya menerima
 penanda eksplisit per endpoint.
@@ -441,6 +443,144 @@ Izin `QUIZ_WRITE`. Terbaru dulu (`quiz_id` menurun).
 `POST /api/v1/content_quiz` — itu sebabnya daftar ini membawanya. `null` bila
 kuis belum punya versi terbit. Versi berstatus `archived` **tidak** ditawarkan
 meski pernah terbit.
+
+### E. `POST /api/v1/content_quiz` — pasang kuis ke content item
+
+Sambungan terakhir rantai penyusunan. Diamati dari respons hidup pada F-13
+tahap D; OpenAPI tidak dipakai sebagai sumber di sini (lihat catatan di bawah).
+
+```jsonc
+// request
+{ "content_item_id": 8, "quiz_version_id": 3,
+  "time_limit_sec": 1800, "pass_score": 60,
+  "max_attempts": 3, "shuffle_questions": false }
+```
+
+**Hanya untuk pemasangan pertama.** Content item yang sudah punya kuis dibalas
+`409` dengan pesan yang menyebut jalur benarnya:
+
+> `Content item already has a quiz attached. Use PUT to swap versions.`
+
+### F. `PUT /api/v1/content_quiz` — tukar versi yang terpasang
+
+```jsonc
+// request — hanya dua medan
+{ "content_item_id": 8, "quiz_version_id": 6 }
+```
+
+`200`. Pengaturan lain (`time_limit_sec`, `pass_score`, `max_attempts`,
+`shuffle_questions`) **dipertahankan backend** — diverifikasi F-13 tahap D
+dengan menukar versi bolak-balik lalu membaca ulang `/content_sidecar`:
+ketiganya tidak berubah.
+
+Versi yang terpasang dibaca dari `GET /content_sidecar` (`kind: quiz`), karena
+kurikulum penyusun hanya mengirim `configured: bool`.
+
+> ⚠️ **Pengaturan kuis tidak dapat diubah setelah terpasang.** `POST` menolak
+> dengan `409`, dan `PUT` mengabaikan medan selain `quiz_version_id`. Tidak ada
+> jalur yang diketahui untuk mengubah `time_limit_sec`, `pass_score`,
+> `max_attempts`, atau `shuffle_questions` sebuah content item yang sudah
+> berkuis. Pertanyaan untuk backend; tidak diakali di klien.
+
+**Belum teramati** — data demo tidak memuat kasusnya:
+
+- Respons sukses `POST` (satu-satunya content item `kind: quiz` sudah terpasang)
+- `422` untuk `quiz_version_id` yang belum terbit
+- `404 Quiz content item not found.` untuk content item bukan `kind: quiz`
+
+Ketiga pesan di atas dikutip dari komentar kode yang ditulis sebelum tahap D dan
+**belum diverifikasi terhadap backend**; hanya `409` yang terkonfirmasi.
+
+### G. Skema penilaian (F-14)
+
+Izin `GRADING_SCHEME_MANAGE` — **Admin saja**, tidak dimiliki Learner maupun
+Instruktur. Bentuk dibaca dari `/openapi.json` lalu **dikonfirmasi terhadap
+respons hidup 2026-08-11**, karena OpenAPI mendeklarasikan seluruh responsnya
+sebagai `{}`.
+
+#### `GET /api/v1/grading_scheme?program_version_id=3`
+
+```jsonc
+// response 200 — tanpa amplop
+{ "grading_scheme_id": 3, "program_version_id": 3,
+  "pass_threshold": 60.0, "rounding": "half_up",
+  "components": [
+    { "component_id": 5, "content_item_id": 8,
+      "content_title": "Post Test — Dasar SQL", "content_kind": "quiz",
+      "source_kind": "quiz", "label": "Post Test", "weight": 70.0 } ],
+  "total_weight": 100.0, "remaining_weight": 0.0, "is_valid": true }
+```
+
+**`total_weight`, `remaining_weight`, dan `is_valid` dihitung backend.** Itulah
+sumber ringkasan bobot di layar; klien tidak menjumlahkan `components[].weight`
+— aturan yang sama dengan `breakdown` di F-04 dan F-11.
+
+`content_title` dan `content_kind` ikut, jadi daftar komponen dapat menyebut
+konten yang ditunjuknya tanpa memanggil kurikulum lagi.
+
+#### `POST /api/v1/grading_scheme`
+
+```jsonc
+{ "program_version_id": 3, "pass_threshold": 60.0, "rounding": "half_up" }
+```
+
+`pass_threshold` (bawaan `60`, rentang 0–100) dan `rounding` (bawaan `half_up`)
+opsional. Nilai `rounding` selain bawaannya tidak didokumentasikan, jadi klien
+tidak menawarkannya.
+
+> `409 "Program version already has grading scheme 3."` — terverifikasi.
+> Respons `201`-nya **belum teramati**: satu-satunya program version yang ada
+> sudah punya skema, dan backend tidak menyediakan jalur membuat program version
+> baru (`/program_version` hanya `GET`).
+
+#### `POST /api/v1/grading_scheme/component`
+
+```jsonc
+// request
+{ "grading_scheme_id": 3, "content_item_id": 9, "label": "Tugas ERD", "weight": 30 }
+
+// response 201
+{ "component_id": 7, "grading_scheme_id": 3, "content_item_id": 9,
+  "source_kind": "assignment", "label": "Tugas ERD", "weight": 30.0,
+  "total_weight": 100.0, "remaining_weight": 0.0, "is_valid": true }
+```
+
+#### `PUT /api/v1/grading_scheme/component`
+
+`{ component_id, label?, weight? }` → `200`, membawa ringkasan bobot terbaru.
+
+#### `DELETE /api/v1/grading_scheme/component?component_id=7`
+
+`component_id` di **query**, bukan badan — satu-satunya di keluarga ini.
+
+```jsonc
+// response 200
+{ "deleted_component_id": 6, "grading_scheme_id": 3,
+  "total_weight": 70.0, "remaining_weight": 30.0, "is_valid": false }
+```
+
+`is_valid` menjadi `false` ketika total bukan 100 — jadi ia menyatakan
+"bobotnya genap", bukan sekadar "tidak melebihi 100".
+
+#### Penolakan — seluruhnya terverifikasi 2026-08-11
+
+| Keadaan | Kode | Pesan |
+|---|---|---|
+| Skema sudah ada | `409` | `Program version already has grading scheme 3.` |
+| Content item sudah punya komponen | `409` | `Content item already scored by component 5.` |
+| Konten tak menghasilkan skor | `422` | `Content item bertipe 'lesson' tidak menghasilkan skor, sehingga tidak dapat dijadikan komponen penilaian.` |
+| Total bobot melewati 100 | `422` | `total bobot akan menjadi 120.00, melebihi 100. Sisa yang tersedia: 70.00.` |
+
+Dua catatan tentang urutannya: pemeriksaan duplikasi content item berjalan
+**sebelum** pemeriksaan bobot, dan pemeriksaan `lesson` berjalan sebelum
+keduanya. Jadi bobot 150 pada konten `lesson` dibalas pesan `lesson`, bukan
+pesan bobot.
+
+Pesan bobot menyebut angka hasilnya **dan** sisa kuotanya — alasan tambahan
+untuk tidak menggantinya dengan validasi klien yang tahu lebih sedikit.
+
+> **Belum teramati:** respons `GET` untuk program version yang belum punya skema.
+> Klien memperlakukan `404` sebagai "belum ada skema" dan menawarkan pembuatan.
 
 ---
 

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import type { AuthorCurriculumModule } from "@/lib/api/author";
+import type { AuthorCurriculumModule, QuizAttachment, QuizSummary } from "@/lib/api/author";
+import { readQuizAttachment } from "@/lib/api/author";
 import { endpoints } from "@/lib/api/endpoints";
 import { loadApi, reauthPath } from "@/lib/api/result";
-import { callApi } from "@/lib/api/server";
-import type { ContentKind } from "@/lib/api/types";
+import { callApi, callApiPaginated } from "@/lib/api/server";
+import type { ContentKind, ContentSidecar } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
+
+import { AttachQuiz } from "./attach-quiz";
 
 const KIND_LABELS: Record<ContentKind, string> = {
   lesson: "Materi",
@@ -75,6 +78,42 @@ export default async function AuthorCurriculumPage({
   const modules = result.value;
   const contentCount = modules.reduce((total, module) => total + module.contents.length, 0);
 
+  // Daftar kuis untuk pemasangan. Kegagalannya tidak menggagalkan halaman —
+  // kurikulumnya tetap terbaca, hanya pemasangan yang tidak tersedia.
+  const quizzesResult = await loadApi(() =>
+    callApiPaginated<QuizSummary[]>(endpoints.quizList(), {
+      searchParams: { page: 1, pageSize: 100 },
+    }),
+  );
+  const quizzes = quizzesResult.ok ? quizzesResult.value.items : [];
+
+  // Kurikulum penyusun (T-64) hanya mengirim `configured`, tidak versi kuis yang
+  // terpasang; sidecar-lah yang memuatnya. Satu panggilan per konten kuis —
+  // jumlahnya kecil, dan tanpa ini "Tukar versi" ditekan tanpa tahu versi
+  // sekarang, yaitu id buta yang F-13 justru ada untuk menghapus.
+  //
+  // Kunci yang absen di `Map` berarti sidecar-nya gagal dibaca; nilai `null`
+  // berarti terbaca dan memang belum ada kuis terpasang. Dua keadaan berbeda,
+  // dan layar membedakannya.
+  const attachments = new Map<number, QuizAttachment | null>();
+  await Promise.all(
+    modules
+      .flatMap((module) => module.contents)
+      .filter((content) => content.kind === "quiz")
+      .map(async ({ content_item_id: contentItemId }) => {
+        const sidecar = await loadApi(() =>
+          callApi<ContentSidecar>(endpoints.contentSidecar(), {
+            searchParams: { content_item_id: contentItemId },
+          }),
+        );
+        if (!sidecar.ok) return;
+        attachments.set(
+          contentItemId,
+          readQuizAttachment(sidecar.value.configured, sidecar.value.sidecar),
+        );
+      }),
+  );
+
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -133,6 +172,22 @@ export default async function AuthorCurriculumPage({
                           </span>
                         )}
                       </div>
+
+                      {/* Hanya konten bertipe kuis yang dapat dipasangi kuis —
+                          backend membalas `404 Quiz content item not found.`
+                          untuk yang lain, jadi menampilkannya di sini hanya
+                          akan mengundang penolakan yang bisa dihindari. */}
+                      {content.kind === "quiz" ? (
+                        <div className="mt-2">
+                          <AttachQuiz
+                            programVersionId={programVersionId}
+                            contentItemId={content.content_item_id}
+                            quizzes={quizzes}
+                            current={attachments.get(content.content_item_id) ?? null}
+                            currentKnown={attachments.has(content.content_item_id)}
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -142,9 +197,10 @@ export default async function AuthorCurriculumPage({
         </ol>
       )}
 
-      <p className="text-xs text-slate-500">
-        Pemasangan kuis ke konten <code>kind: quiz</code> ditambahkan pada tahap D F-13; komponen
-        skema penilaian memilih konten dari pohon yang sama pada F-14.
+      <p className="text-sm">
+        <Link href={ROUTES.manageGradingScheme(programVersionId)} className="underline">
+          Skema penilaian program version ini →
+        </Link>
       </p>
     </div>
   );

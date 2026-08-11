@@ -1,4 +1,4 @@
-import type { CurriculumContent, QuestionKind } from "./types";
+import type { ContentKind, CurriculumContent, QuestionKind } from "./types";
 
 /**
  * Tipe untuk alur penyusun (F-13/F-14).
@@ -116,6 +116,101 @@ export type QuizSummary = {
   latest_published_version_id: number | null;
   latest_published_version_no: number | null;
 };
+
+/**
+ * Satu komponen skema penilaian (F-14).
+ *
+ * `content_title` dan `content_kind` ikut dikirim backend, jadi daftar komponen
+ * dapat menyebut konten yang ditunjuknya tanpa memanggil kurikulum lagi.
+ * `source_kind` boleh `null` — komponen yang menunjuk konten tak dapat dinilai;
+ * dibedakan tiga keadaan seperti di F-11.
+ */
+export type GradingComponent = {
+  component_id: number;
+  content_item_id: number;
+  content_title: string;
+  content_kind: ContentKind;
+  source_kind?: string | null;
+  label: string;
+  weight: number;
+};
+
+/**
+ * Skema penilaian sebuah program version.
+ *
+ * `total_weight`, `remaining_weight`, dan `is_valid` **dihitung backend** dan
+ * ditampilkan apa adanya. Menjumlahkan ulang `components[].weight` di layar akan
+ * menciptakan sumber kebenaran kedua pada angka yang justru harus dapat
+ * disengketakan — aturan yang sama dengan `breakdown` di F-04 dan F-11.
+ */
+export type GradingScheme = {
+  grading_scheme_id: number;
+  program_version_id: number;
+  pass_threshold: number;
+  rounding: string;
+  components: GradingComponent[];
+  total_weight: number;
+  remaining_weight: number;
+  is_valid: boolean;
+};
+
+/**
+ * Respons tulis komponen. Ketiganya membawa ringkasan bobot terbaru, sehingga
+ * layar tidak perlu menghitung sendiri akibat sebuah perubahan.
+ */
+export type GradingComponentWritten = {
+  component_id?: number;
+  deleted_component_id?: number;
+  grading_scheme_id: number;
+  total_weight: number;
+  remaining_weight: number;
+  is_valid: boolean;
+};
+
+/**
+ * Kuis yang **sedang** terpasang pada sebuah content item, dibaca dari
+ * `GET /content_sidecar`.
+ *
+ * Kurikulum penyusun (T-64) hanya mengirim `configured: bool`, jadi tanpa ini
+ * penyusun menekan "Tukar versi" tanpa tahu versi yang sekarang — persis jenis
+ * id buta yang F-13 ada untuk menghapus.
+ *
+ * Tiap medan boleh `null`: bentuk sidecar diamati dari respons hidup (F-10),
+ * tidak dideklarasikan OpenAPI, jadi ketidakhadiran sebuah medan adalah
+ * kemungkinan nyata dan bukan galat.
+ */
+export type QuizAttachment = {
+  quiz_version_id: number | null;
+  time_limit_sec: number | null;
+  pass_score: number | null;
+  max_attempts: number | null;
+  shuffle_questions: boolean | null;
+};
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Membaca sidecar `kind: quiz` menjadi `QuizAttachment`.
+ *
+ * `null` berarti **belum ada kuis terpasang** — dibedakan dari sidecar yang
+ * terisi sebagian. `configured: false` bukan galat dan bukan `404` (F-10);
+ * ketiganya tetap harus dapat dibedakan di layar.
+ */
+export function readQuizAttachment(configured: boolean, sidecar: unknown): QuizAttachment | null {
+  if (!configured || typeof sidecar !== "object" || sidecar === null) return null;
+
+  const fields = sidecar as Record<string, unknown>;
+  return {
+    quiz_version_id: numberOrNull(fields.quiz_version_id),
+    time_limit_sec: numberOrNull(fields.time_limit_sec),
+    pass_score: numberOrNull(fields.pass_score),
+    max_attempts: numberOrNull(fields.max_attempts),
+    shuffle_questions:
+      typeof fields.shuffle_questions === "boolean" ? fields.shuffle_questions : null,
+  };
+}
 
 /**
  * Satu item di dalam versi kuis.

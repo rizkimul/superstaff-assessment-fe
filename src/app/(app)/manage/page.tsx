@@ -39,22 +39,22 @@ const FLOWS: AuthoringFlow[] = [
   },
   {
     title: "Bank soal",
-    detail: "Telusuri soal beserta status versinya. Membuat dan menerbitkan menyusul di tahap B.",
+    detail: "Telusuri soal, buat versi barunya, dan terbitkan.",
     href: ROUTES.manageQuestions,
     adminOnly: false,
   },
   {
     title: "Kuis",
     detail:
-      "Susun kuis dari soal terbit beserta versinya. Memasangnya ke content item menyusul di tahap D.",
+      "Susun kuis dari soal terbit beserta versinya. Pemasangannya ke content item ada di kurikulum program version.",
     href: ROUTES.manageQuizzes,
     adminOnly: false,
   },
   {
     title: "Skema penilaian & komponennya",
-    detail: "Atur skema penilaian sebuah program version beserta bobot tiap komponennya.",
-    href: null,
-    waitingOn: "F-14",
+    detail:
+      "Atur skema penilaian sebuah program version beserta bobot tiap komponennya. Dibuka dari kurikulum program version, karena tiap komponen menunjuk content item di dalamnya.",
+    href: ROUTES.managePrograms,
     adminOnly: true,
   },
 ];

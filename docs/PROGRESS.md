@@ -5,11 +5,29 @@ berikutnya, sehingga sesi baru dapat melanjutkan tanpa konteks percakapan lama.
 
 ## Task berikutnya
 
-F-06 — Deploy & akun demo (**sedang berjalan**)
+**Tidak ada.** Seluruh backlog F-01…F-16 selesai.
 
-Persiapan selesai: README, konfigurasi Railway, temuan CORS. Yang tersisa
-menunggu Rizki — deploy, pengisian kredensial demo, dan verifikasi tujuh asumsi
-kontrak terhadap backend sungguhan. Rinciannya di `impl/F-06.md`.
+**Diperbarui 2026-08-11 — F-14 selesai.** Halaman skema penilaian di
+`/manage/programs/{id}/grading`: baca skema, buat skema, tambah/ubah/hapus
+komponen. Ringkasan bobot (`total_weight`, `remaining_weight`, `is_valid`)
+datang dari backend — nol aritmetika di klien. Bagian G ditambahkan ke
+`api-contract.md`; sebelumnya `grading_scheme` tidak ada di kontrak sama sekali,
+dan OpenAPI mendeklarasikan seluruh responsnya sebagai `{}`. Keempat penolakan
+terverifikasi terhadap backend sungguhan. Lihat `impl/F-14.md`.
+
+**Diperbarui 2026-08-11 — F-13 tahap D selesai; F-13 selesai seluruhnya.**
+Pemasangan kuis ke content item lewat `POST /content_quiz`, penukaran versi lewat
+`PUT`, dan versi terpasang dibaca dari `/content_sidecar`. Rantai penyusunan kini
+tersambung ujung ke ujung tanpa satu pun id diketik manual. Diuji terhadap
+backend sungguhan dengan akun Admin; `409` "Use PUT to swap versions" terverifikasi,
+penukaran versi diuji bolak-balik lalu **dikembalikan ke keadaan semula**
+(`quiz_version #3` pada content item #8). Bagian E dan F ditambahkan ke
+`api-contract.md` — sebelumnya endpoint ini tidak ada di kontrak sama sekali.
+Lihat `impl/F-13.md`.
+
+**F-06 — selesai secara materi.** Deploy berjalan dan terverifikasi; kredensial
+demo sudah diisi di README (commit `18f5769`, `786ecbb`). Tidak ada lagi yang
+tertunda di repo ini.
 
 **Diperbarui 2026-08-07 — F-07 terverifikasi terhadap backend sungguhan.**
 Login akun demo learner → `uslo: 4`, satu kelas (*Belajar SQL Dasar*,
@@ -22,18 +40,12 @@ meleset — bentuk `breakdown`; kontrak sudah dikoreksi. Satu asumsi **masih
 terbuka**: bentuk jawaban `multi_choice`, karena kuis demo hanya berisi soal
 `single_choice`.
 
-**Selesai: F-01…F-05, F-08…F-12, F-15, F-16.** Yang tersisa:
+**Selesai: F-01…F-16.** Tidak ada task yang tersisa.
 
-- **F-06** — tinggal pengisian kredensial demo di README. Deploy sudah jalan dan
-  terverifikasi.
-- **F-13** — **tahap A, B & C selesai**: navigasi program version & kurikulum
-  penyusun, bank soal (buat/versi/terbitkan), dan penyusunan kuis (buat/versi/
-  item/terbitkan). Tahap D — memasang kuis terbit ke content item — menyusul.
-  Data uji tertinggal berawalan `[uji F-13]`: dua soal (**tidak dapat dihapus**,
-  backend tidak menyediakan endpointnya) dan satu kuis (dapat dihapus lewat
-  `DELETE /quiz/delete_quiz`). Lihat `impl/F-13.md`.
-- **F-14** — belum mulai; memakai ulang navigasi program version dan kurikulum
-  penyusun yang dibangun di F-13 tahap A.
+Data uji F-13 yang tertinggal, berawalan `[uji F-13]`: dua soal (**tidak dapat
+dihapus**, backend tidak menyediakan endpointnya) dan satu kuis (dapat dihapus
+lewat `DELETE /quiz/delete_quiz`). Tahap D **tidak** menambah data baru — hanya
+menukar versi terpasang lalu mengembalikannya.
 
 **Diperbarui 2026-08-07 — sinkronisasi T-63/T-64/T-65, dan satu keputusan.**
 Empat endpoint daftar untuk penyusun kini tersedia: `GET /program_version`
@@ -99,6 +111,8 @@ Bentuk `breakdown` juga sudah diketahui — array komponen; lihat F-11.
 | F-10 | 2026-08-07 | 3/3 terpenuhi | Semua konten kurikulum kini bertaut. Nilai diformat dari akhiran nama medan (`_at`, `_sec`), sehingga `live_session` yang belum pernah teramati tetap terender benar tanpa kode khusus. Temuan: `/content_sidecar` tidak menerima `enrollment_id`. Lihat `impl/F-10.md`. |
 | F-12 | 2026-08-07 | 4/4 terpenuhi | Peran dari `/auth/me`, **tidak** disimpan di cookie. Enam nilai `uslo` diuji; jalur learner ke backend sungguhan, lima peran lain lewat stub karena hanya akun learner tersedia. Diukur: 1 panggilan `/auth/me` per halaman. Lihat `impl/F-12.md`. |
 | F-16 | 2026-08-07 | 4/4 terpenuhi | Alur penyusun jadi Admin-saja. `canAuthor` → `canReachAuthoring` — Instruktur boleh menulis tetapi tidak dapat menemukan `program_version_id`. Premisnya diverifikasi: tiga endpoint penyusun membalas `403` dengan akun learner. Lihat `impl/F-16.md`. |
+| F-13 | 2026-08-11 | 3/3 terpenuhi | Empat tahap. Rantai penyusunan tersambung ujung ke ujung tanpa id diketik. Kunci jawaban: chunk ber-`is_correct` tetap 2, keduanya milik form soal tahap B dan tak satu pun dimuat halaman learner. Tahap D memverifikasi `409` "Use PUT to swap versions" dan bahwa `PUT` mempertahankan pengaturan; jalur sukses `POST` **belum teramati** — data demo tidak punya konten kuis yang belum terpasang. Lihat `impl/F-13.md`. |
+| F-14 | 2026-08-11 | 4/4 terpenuhi | Kontrak dibaca dari `/openapi.json` lalu dikonfirmasi ke respons hidup — OpenAPI mendeklarasikan seluruh responsnya `{}`. Nol aritmetika bobot di klien; ringkasan datang dari backend. Empat penolakan terverifikasi, termasuk `SUM(weight) <= 100` lewat UI. Hapus-buat-ulang komponen diuji dan **dipulihkan**; nilai learner demo tetap 70/lulus. Lihat `impl/F-14.md`. |
 | F-15 | 2026-08-07 | 3/3 terpenuhi | Proxy tidak lagi me-refresh pada `/api/auth/*`. Diuji terhadap backend sungguhan dengan pembanding di jendela kedaluwarsa yang sama: `/classes` tetap dirotasi, keluar tidak. Sekalian menutup cacat sejenis pada `/api/auth/refresh`. Lihat `impl/F-15.md`. |
 
 ## Butuh keputusan
@@ -164,3 +178,7 @@ task backend.
 | `GET /final_grade` — arti `computed` | Tidak disebut | Boolean, muncul di tiap komponen | Ditampilkan mentah tanpa tafsir. Perlu didokumentasikan backend |
 | `GET /final_grade` | Tidak ada penanda kelayakan klaim | Sesuai kontrak | Frontend tidak dapat memberi tahu learner sebelum ia mencoba klaim, karena izin `CERTIFICATE_SELF_SERVICE` tidak terlihat. Saran: tambahkan `can_claim_certificate` |
 | `POST /certificate/claim` | Kode galat klaim ganda tidak disebut | Belum diuji ke backend sungguhan | Pesan apa pun ditampilkan apa adanya; tidak ada pencocokan kode galat di klien |
+| `POST` / `PUT /content_quiz` — mengubah pengaturan | Tidak disebut (endpointnya belum ada di kontrak sampai F-13 tahap D) | **Tidak ada jalur untuk mengubah pengaturan kuis yang sudah terpasang.** `POST` menolak `409`; `PUT` hanya menerima `content_item_id` + `quiz_version_id` dan mengabaikan sisanya — diverifikasi dengan menukar versi bolak-balik lalu membaca ulang `/content_sidecar`: `time_limit_sec`, `pass_score`, `max_attempts` tidak berubah | `time_limit_sec`, `pass_score`, `max_attempts`, dan `shuffle_questions` praktis permanen sejak pemasangan pertama. **Pertanyaan untuk backend** — apakah memang disengaja. Tidak diakali di klien |
+| `GET /final_grade` — cakupan pemanggil | Tidak disebut | **Learner hanya boleh membaca enrollment-nya sendiri** (`403 "Not your enrollment."`); enrollment tanpa nilai tersimpan dibalas `404 "No grade has been computed yet for this enrollment."` — pesan yang **sama** dipakai untuk enrollment yang tidak ada | Tidak dapat dibedakan dari luar, dan memang tidak perlu. Dicatat karena sempat terbaca seperti kerusakan saat diprobe dengan `enrollment_id` yang salah |
+| `GET /final_grade` — medan tambahan | Tidak disebut | Memuat `computed_at` dan `stale` | Belum dirender di mana pun. `stale` berpotensi berguna setelah skema penilaian diubah lewat F-14 |
+| `POST /content_quiz` — respons sukses | Tidak disebut | **Belum teramati.** Satu-satunya content item `kind: quiz` di data demo (#8) sudah terpasang, sehingga jalur ini selalu `409` | Klien tidak membaca badan responsnya sama sekali (`callApi<unknown>`), jadi tidak ada yang bergantung pada bentuknya. `422` versi belum terbit dan `404` konten bukan kuis juga belum teramati — ketiganya tercatat di `api-contract.md` bagian F |

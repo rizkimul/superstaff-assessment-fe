@@ -20,6 +20,13 @@ export const ROUTES = {
   manageQuizzes: "/manage/quizzes",
   manageQuizNew: "/manage/quizzes/new",
   manageQuizDetail: (quizId: number | string) => `/manage/quizzes/${quizId}`,
+  /**
+   * Skema penilaian tinggal di bawah program version-nya, bukan sebagai rute
+   * puncak: tiap komponen menunjuk content item dari kurikulum program version
+   * itu, jadi pemilihnya tinggal dipakai ulang alih-alih dibangun dua kali.
+   */
+  manageGradingScheme: (programVersionId: number | string) =>
+    `/manage/programs/${programVersionId}/grading`,
   /** Keterangan untuk peran yang tidak punya halaman awal di prototipe ini. */
   account: "/account",
   /** Halaman verifikasi sertifikat publik, dapat dibuka tanpa login. */
